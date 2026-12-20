@@ -2,7 +2,7 @@
 
 1. Run `npm ci`, then `npm run dev`, and load `dist/chromium` as an unpacked extension.
 2. Add a test for a change in behavior: `tests` for logic, `e2e` for anything that needs a browser.
-3. Run `npm run check` and `npm run test:e2e` before you open a pull request.
+3. Run `npm run check`, `npm run test:e2e` and `npm run test:firefox` before you open a pull request.
 
 Before you add a feature to the core, ask whether it could be a plugin. If the plugin API cannot
 support it yet, improving the API is usually the better change.

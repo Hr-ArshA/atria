@@ -100,7 +100,8 @@ all of them to fail and no request to arrive.
   that. After a click on the page, typing goes to Atria's search bar.
 - **Size.** Extension storage holds about 10 MB for everything, plugin code included.
 - **One widget per plugin,** in one of six places. Moving it restarts the plugin.
-- **Firefox has no automated browser test.** The end-to-end suite runs in Chromium only.
+- **Firefox is tested less.** Its browser test covers the plugins, the sandbox and restoring a backup. The
+  rest runs in Chromium only, and neither can click the browser's own permission prompts.
 
 ## Towards a registry
 
