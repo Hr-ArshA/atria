@@ -40,6 +40,11 @@ export class PluginRuntime {
   readonly #options: Options;
   readonly #running = new Map<string, Running>();
   #queue: Promise<void> = Promise.resolve();
+  /** The list and the language of the latest sync. */
+  #plugins: InstalledPlugin[] = [];
+  #locale = '';
+  /** The look that the running plugins were last told about. */
+  #theme = '';
 
   constructor(options: Options) {
     this.#options = options;
@@ -57,12 +62,27 @@ export class PluginRuntime {
 
   /** Starts, restarts and stops plugins until they match the list. Calls run one at a time. */
   sync(plugins: InstalledPlugin[]): Promise<void> {
+    this.#plugins = plugins;
+    this.#locale = canonicalJson(locale());
     this.#queue = this.#queue.then(() => this.#sync(plugins));
     return this.#queue;
   }
 
+  /**
+   * Plugins learn their language when they start, so this restarts those that started in another
+   * one. Before the first sync, or in the language of the last one, there is nothing to do.
+   */
+  relocalize(): Promise<void> {
+    if (!this.#locale || this.#locale === canonicalJson(locale())) return this.#queue;
+    return this.sync(this.#plugins);
+  }
+
+  /** Tells the running plugins about a new look. The same one again would only cost them work. */
   broadcastTheme(): void {
     const data = this.#options.theme();
+    const theme = canonicalJson(data);
+    if (theme === this.#theme) return;
+    this.#theme = theme;
     for (const { port, frame } of this.#running.values()) {
       frame.style.colorScheme = data.scheme;
       send(port, { type: 'event', name: 'theme', data });
