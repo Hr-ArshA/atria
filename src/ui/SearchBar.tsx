@@ -15,11 +15,12 @@ export function SearchBar({ inputRef, search }: Props) {
   const [text, setText] = useState('');
   const [error, setError] = useState('');
 
-  const submit = async (newTab: boolean) => {
+  // Takes the text from the field, because `text` is only current after the next render.
+  const submit = async (value: string, newTab: boolean) => {
     if (!search) return;
     setError('');
     try {
-      await submitSearch(text, search, newTab);
+      await submitSearch(value, search, newTab);
     } catch (cause) {
       console.error(cause);
       setError('The search could not be opened. Try another search engine in Settings.');
@@ -37,13 +38,14 @@ export function SearchBar({ inputRef, search }: Props) {
       role="search"
       onSubmit={(event) => {
         event.preventDefault();
-        void submit(false);
+        void submit(String(new FormData(event.currentTarget).get('text')), false);
       }}
     >
       <input
         ref={inputRef}
         class="search-input"
         type="text"
+        name="text"
         dir="auto"
         value={text}
         placeholder={placeholder}
@@ -57,12 +59,13 @@ export function SearchBar({ inputRef, search }: Props) {
         onKeyDown={(event) => {
           if (event.key === 'Enter' && (event.ctrlKey || event.metaKey || event.altKey)) {
             event.preventDefault();
-            void submit(true);
+            void submit(event.currentTarget.value, true);
           }
           if (event.key === 'Escape') setText('');
         }}
       />
-      <button type="submit" class="search-submit" aria-label="Go" disabled={!text.trim()}>
+      {/* Hidden, never disabled: a disabled button would also stop Enter from working. */}
+      <button type="submit" class="search-submit" aria-label="Go" data-empty={!text.trim()}>
         <ArrowIcon />
       </button>
       {error && (

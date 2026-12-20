@@ -41,7 +41,10 @@ before(async () => {
     response.setHeader('content-type', 'text/html');
     response.end('<title>Local page</title>');
   });
-  await new Promise<void>((done) => server.listen(PORT, 'localhost', done));
+  await new Promise<void>((done, fail) => {
+    server.once('error', fail);
+    server.listen(PORT, 'localhost', done);
+  });
 });
 
 after(async () => {
@@ -94,6 +97,20 @@ test('replaces the new tab page and works without plugins', async () => {
   assert.equal(await page.getByRole('textbox').inputValue(), 'localhost:4399/page');
   await page.keyboard.press('Enter');
   await page.waitForURL('http://localhost:4399/page');
+  await page.close();
+});
+
+test('Enter works right after the text, before the page has redrawn', async () => {
+  const page = await openTab();
+  // Browsers ignore Enter in a form whose submit button is disabled.
+  assert.equal(await page.locator('.search-submit').isDisabled(), false);
+  await page.evaluate(() => {
+    const input = document.querySelector<HTMLInputElement>('.search-input')!;
+    input.value = 'localhost:4399/fast';
+    input.dispatchEvent(new InputEvent('input', { bubbles: true }));
+    input.form!.requestSubmit();
+  });
+  await page.waitForURL('http://localhost:4399/fast', { timeout: 5000 });
   await page.close();
 });
 

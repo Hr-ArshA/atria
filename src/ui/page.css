@@ -220,14 +220,16 @@ label {
   border-radius: 3px;
   background: none;
   color: var(--accent);
-  transition: opacity 160ms ease-out;
+  transition:
+    opacity 160ms ease-out,
+    visibility 160ms;
 }
 .search-submit:hover {
   background: var(--surface-sunk);
 }
-.search-submit:disabled {
+.search-submit[data-empty='true'] {
   opacity: 0;
-  pointer-events: none;
+  visibility: hidden;
 }
 .search-error {
   position: absolute;
