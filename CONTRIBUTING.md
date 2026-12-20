@@ -23,3 +23,8 @@ accept nothing else.
 
 For the extension stores, upload the `-store` packages of that release and follow
 [store/listing.md](store/listing.md).
+
+The release workflow can submit new versions to addons.mozilla.org by itself. The first version has to
+be submitted by hand. After that, store an [API key](https://addons.mozilla.org/developers/addon/api/key/)
+as the secrets `AMO_JWT_ISSUER` and `AMO_JWT_SECRET` of the GitHub environment `addons.mozilla.org`, and
+set the repository variable `PUBLISH_FIREFOX` to `true`.
