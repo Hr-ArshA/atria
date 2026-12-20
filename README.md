@@ -18,7 +18,8 @@ its sky changes with the time of day.
 - **Light, dark or system theme.** Text stays readable on whatever background you pick.
 - **Plugins.** Clock, Bookmarks and Quick Notes are included but not installed. You can add your
   own from a folder.
-- **Private.** No account, no server, no tracking. Everything stays in your browser.
+- **Private.** No account, no server, no tracking. Everything stays in your browser. See the
+  [privacy policy](PRIVACY.md).
 
 ## Install
 
@@ -35,6 +36,9 @@ unpacked** and select `dist/chromium`.
 
 **Firefox 154 or later:** open `about:debugging#/runtime/this-firefox`, choose **Load Temporary
 Add-on** and select `dist/firefox/manifest.json`. Firefox removes temporary add-ons when it closes.
+
+`npm run build:store` builds the edition for the extension stores. Because of their rules, it runs only
+the included plugins and always searches with your browser's default engine.
 
 ## Develop
 

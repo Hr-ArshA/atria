@@ -19,16 +19,20 @@ export function SearchTab(props: { search: Settings['search']; onChange: ChangeS
 
   return (
     <Section title="Search">
-      <Select
-        label="Search engine"
-        value={engine}
-        options={OPTIONS}
-        onChange={(next) => {
-          setEngine(next);
-          if (next !== 'custom' || isValid) change({ engine: next });
-        }}
-      />
-      {engine === 'custom' && (
+      {globalThis.STORE_EDITION ? (
+        <p class="hint">Atria searches with your browser’s default search engine.</p>
+      ) : (
+        <Select
+          label="Search engine"
+          value={engine}
+          options={OPTIONS}
+          onChange={(next) => {
+            setEngine(next);
+            if (next !== 'custom' || isValid) change({ engine: next });
+          }}
+        />
+      )}
+      {!globalThis.STORE_EDITION && engine === 'custom' && (
         <label class="field">
           <span>
             Search address

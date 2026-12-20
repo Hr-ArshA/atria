@@ -20,3 +20,6 @@ To release, set the new version with `npm version <x.y.z> --no-git-tag-version`,
 a tag `v<x.y.z>` on that commit. The release workflow stops if the tag and `package.json` disagree,
 runs all checks again and publishes the packages it tested. Versions are plain `x.y.z` because browsers
 accept nothing else.
+
+For the extension stores, upload the `-store` packages of that release and follow
+[store/listing.md](store/listing.md).

@@ -109,6 +109,7 @@ export async function load(plugin: InstalledPlugin): Promise<LoadedPlugin> {
 async function loadPackage(plugin: InstalledPlugin): Promise<PluginPackage> {
   const { id, source, manifest, icon } = plugin;
   if (source.type === 'bundled') return readPackage(bundledReader(id));
+  if (globalThis.STORE_EDITION) throw new Error('This edition of Atria runs only its own plugins.');
 
   const stored = await read(KEYS.pluginCode(id));
   if (source.type === 'development') {

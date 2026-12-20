@@ -1,6 +1,6 @@
 {
   "name": "atria",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "A minimal, extensible browser start page. Your space, redefined.",
   "license": "MIT",
   "private": true,
@@ -11,6 +11,7 @@
   "scripts": {
     "build": "node scripts/build.mjs",
     "build:firefox": "node scripts/build.mjs --target=firefox",
+    "build:store": "node scripts/build.mjs --store && node scripts/build.mjs --target=firefox --store",
     "dev": "node scripts/build.mjs --watch",
     "plugin:serve": "node scripts/serve-plugin.mjs",
     "typecheck": "tsc",

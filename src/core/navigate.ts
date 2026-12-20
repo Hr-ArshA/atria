@@ -19,7 +19,9 @@ export async function submitSearch(
 
   if (intent.kind === 'url') return openUrl(intent.url, newTab);
 
-  const url = buildSearchUrl(search.engine, search.customUrl, intent.query);
+  const url = globalThis.STORE_EDITION
+    ? null
+    : buildSearchUrl(search.engine, search.customUrl, intent.query);
   if (url) return openUrl(url, newTab);
   await chrome.search.query({
     text: intent.query,

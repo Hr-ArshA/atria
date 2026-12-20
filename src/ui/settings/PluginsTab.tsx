@@ -112,20 +112,24 @@ export function PluginsTab({ plugins, status }: Props) {
         </Section>
       )}
 
-      <Section title="Add your own">
-        <FolderPicker
-          onPick={(files) => review({ type: 'folder' }, () => readPackage(folderReader(files)))}
-        />
-        <DevelopmentForm
-          onLoad={(url) => review({ type: 'development', url }, () => readPackage(urlReader(url)))}
-          onError={setError}
-        />
-        {error && (
-          <p class="error" role="alert">
-            {error}
-          </p>
-        )}
-      </Section>
+      {!globalThis.STORE_EDITION && (
+        <Section title="Add your own">
+          <FolderPicker
+            onPick={(files) => review({ type: 'folder' }, () => readPackage(folderReader(files)))}
+          />
+          <DevelopmentForm
+            onLoad={(url) =>
+              review({ type: 'development', url }, () => readPackage(urlReader(url)))
+            }
+            onError={setError}
+          />
+          {error && (
+            <p class="error" role="alert">
+              {error}
+            </p>
+          )}
+        </Section>
+      )}
     </>
   );
 }

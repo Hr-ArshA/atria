@@ -1,16 +1,21 @@
 // Builds the extension into dist/<target>.
-//   node scripts/build.mjs [--target=chromium|firefox|e2e] [--watch]
+//   node scripts/build.mjs [--target=chromium|firefox|e2e] [--store] [--watch]
+// --store builds the edition for the extension stores, see src/edition.d.ts.
 import { cp, mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { parseArgs } from 'node:util';
 import * as esbuild from 'esbuild';
 
 const { values } = parseArgs({
-  options: { target: { type: 'string', default: 'chromium' }, watch: { type: 'boolean' } },
+  options: {
+    target: { type: 'string', default: 'chromium' },
+    store: { type: 'boolean', default: false },
+    watch: { type: 'boolean' },
+  },
 });
-const { target, watch } = values;
+const { target, store, watch } = values;
 if (!['chromium', 'firefox', 'e2e'].includes(target)) throw new Error(`Unknown target ${target}`);
 
-const out = `dist/${target}`;
+const out = `dist/${target}${store ? '-store' : ''}`;
 const readJson = async (path) => JSON.parse(await readFile(path, 'utf8'));
 
 async function writeStaticFiles() {
@@ -33,6 +38,16 @@ async function writeStaticFiles() {
     manifest.permissions.push(...manifest.optional_permissions);
     manifest.optional_permissions = [];
     manifest.host_permissions = ['http://localhost/*', 'http://127.0.0.1/*'];
+  }
+
+  if (store) {
+    // Only plugins from other places need to reach a host.
+    delete manifest.optional_host_permissions;
+    const policy = manifest.content_security_policy;
+    policy.extension_pages = policy.extension_pages.replace(
+      /connect-src [^;]+/,
+      "connect-src 'self'",
+    );
   }
 
   await writeFile(`${out}/manifest.json`, JSON.stringify(manifest, null, 2));
@@ -71,6 +86,7 @@ const options = {
   jsx: 'automatic',
   jsxImportSource: 'preact',
   minify: !watch,
+  define: { 'globalThis.STORE_EDITION': String(store) },
   logLevel: 'info',
 };
 /** @type {esbuild.BuildOptions} */

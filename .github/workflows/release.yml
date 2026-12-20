@@ -82,7 +82,8 @@ jobs:
             echo "## Install"
             echo
             echo "Unpack the file for your browser and follow the README. The Firefox package is not"
-            echo "signed by Mozilla, so it can only be loaded as a temporary add-on."
+            echo "signed by Mozilla, so it can only be loaded as a temporary add-on. The -store packages are"
+            echo "for uploading to the extension stores."
           } > "$RUNNER_TEMP/notes.md"
           gh release view "$TAG" >/dev/null 2>&1 ||
             gh release create "$TAG" --verify-tag --title "$TAG" --notes-file "$RUNNER_TEMP/notes.md"
