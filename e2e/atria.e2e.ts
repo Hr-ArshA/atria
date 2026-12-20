@@ -77,6 +77,16 @@ const openSettings = async (page: Page, tab: string) => {
 const closeSettings = (page: Page) => page.keyboard.press('Escape');
 const stored = (page: Page, key: string) =>
   page.evaluate(async (k) => (await chrome.storage.local.get(k))[k], key);
+/**
+ * Waits until something in storage is true. Not `page.waitForFunction`, which takes the promise of
+ * an async function for a yes and does not wait at all.
+ */
+async function waitForStored(page: Page, key: string, check: (value: any) => boolean) {
+  for (const end = Date.now() + 10_000; !check(await stored(page, key));) {
+    assert.ok(Date.now() < end, `${key} did not change in time`);
+    await page.waitForTimeout(20);
+  }
+}
 async function addBundled(page: Page, name: string) {
   await page.getByRole('button', { name: `Add ${name}` }).click();
   await page.getByRole('button', { name: 'Add plugin' }).click();
@@ -170,12 +180,11 @@ test('theme and background persist and reach other tabs', async () => {
   // Drag the overlay through many steps: the last one has to be what is saved.
   const overlay = page.getByRole('slider');
   for (let veil = 0; veil <= 60; veil += 5) await overlay.fill(String(veil));
-  await page.waitForFunction(async () => {
-    const { settings } = await chrome.storage.local.get<{
-      settings: { background: { veil: number; position: { x: number } } };
-    }>('settings');
-    return settings.background.veil === 60 && settings.background.position.x === 0;
-  });
+  await waitForStored(
+    page,
+    'settings',
+    ({ background }) => background.veil === 60 && background.position.x === 0,
+  );
   await other.close();
   await page.close();
 
@@ -196,6 +205,8 @@ test('theme and background persist and reach other tabs', async () => {
   await fresh.getByRole('radio', { name: 'Open sky', exact: true }).check();
   await fresh.getByRole('radio', { name: 'Light', exact: true }).check();
   await fresh.waitForSelector('.open-sky');
+  // Closing the tab any earlier loses the change, and the tests after this one start in the dark.
+  await waitForStored(fresh, 'settings', ({ theme }) => theme === 'light');
   await fresh.close();
 });
 
@@ -227,9 +238,7 @@ test('bundled plugins run, keep data and can be removed', async () => {
   await clock.getByText(/^\d\d:\d\d$/).waitFor();
   const note = page.frameLocator('iframe[data-plugin=quick-notes]').getByRole('textbox');
   await note.fill('Buy milk');
-  await page.waitForFunction(async () =>
-    JSON.stringify(await chrome.storage.local.get('plugin-data:quick-notes')).includes('milk'),
-  );
+  await waitForStored(page, 'plugin-data:quick-notes', (data) => data?.note === 'Buy milk');
   await shoot(page, '08-with-plugins');
 
   // Named for screen readers, without a tooltip over the widget.
@@ -266,9 +275,7 @@ test('bundled plugins run, keep data and can be removed', async () => {
   await page.getByRole('button', { name: 'Remove Quick Notes' }).click();
   await page.getByRole('button', { name: 'Remove and delete its data' }).click();
   await page.locator('iframe[data-plugin=quick-notes]').waitFor({ state: 'detached' });
-  await page.waitForFunction(
-    async () => !('plugin-data:quick-notes' in (await chrome.storage.local.get(null))),
-  );
+  await waitForStored(page, 'plugin-data:quick-notes', (data) => data === undefined);
   await page.close();
 });
 
@@ -385,10 +392,12 @@ test('widgets are reordered by dragging and with the keyboard', async () => {
   await shoot(page, '12-dragging');
   assert.deepEqual(await names(), ['Clock', 'Bookmarks', 'Quick Notes'], 'saved only when dropped');
   await page.mouse.up();
-  await page.waitForFunction(async () => {
-    const { plugins } = await chrome.storage.local.get<{ plugins: { id: string }[] }>('plugins');
-    return plugins.map(({ id }) => id).join() === 'quick-notes,clock,bookmarks';
-  });
+  await waitForStored(
+    page,
+    'plugins',
+    (plugins: { id: string }[]) =>
+      plugins.map(({ id }) => id).join() === 'quick-notes,clock,bookmarks',
+  );
   assert.deepEqual(await names(), ['Quick Notes', 'Clock', 'Bookmarks']);
   await page.waitForFunction(
     () => document.querySelector<HTMLElement>('[data-plugin=clock]')!.style.order === '1',
@@ -487,9 +496,7 @@ test('a backup brings everything back', async () => {
   await closeSettings(page);
   const note = page.frameLocator('iframe[data-plugin=quick-notes]').getByRole('textbox');
   await note.fill('Keep me');
-  await page.waitForFunction(async () =>
-    JSON.stringify(await chrome.storage.local.get('plugin-data:quick-notes')).includes('Keep me'),
-  );
+  await waitForStored(page, 'plugin-data:quick-notes', (data) => data?.note === 'Keep me');
 
   await openSettings(page, 'Backup');
   const downloading = page.waitForEvent('download');
