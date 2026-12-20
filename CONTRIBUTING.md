@@ -11,3 +11,12 @@ support it yet, improving the API is usually the better change.
 - Treat everything that arrives from a plugin as untrusted, and check it in `broker.ts`.
 - Changes to `src/plugin-api/types.ts` must work with existing plugins. Update `docs/plugin-api.md`.
 - Explain new dependencies. There is one at runtime, and that is deliberate.
+
+## Releases
+
+CI runs the same checks on every push and pull request, and keeps the built packages for 14 days.
+
+To release, set the new version with `npm version <x.y.z> --no-git-tag-version`, commit it, then push
+a tag `v<x.y.z>` on that commit. The release workflow stops if the tag and `package.json` disagree,
+runs all checks again and publishes the packages it tested. Versions are plain `x.y.z` because browsers
+accept nothing else.

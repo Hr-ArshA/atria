@@ -1,0 +1,78 @@
+name: CI
+
+# Checks every change and builds the packages. The release workflow calls this one, so what it
+# publishes is exactly what was tested here.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+  workflow_call:
+    inputs:
+      ref:
+        description: 'Git ref to check and build'
+        type: string
+        required: true
+
+permissions: {}
+
+concurrency:
+  group: ci-${{ inputs.ref || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.ref }}
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+      - name: Install
+        run: npm ci
+      - name: Format, types and unit tests
+        run: npm run check
+      - name: Install Chromium
+        run: |
+          npx playwright-core install --with-deps --no-shell chromium
+          path="$(node -p "require('playwright-core').chromium.executablePath()")"
+          echo "CHROMIUM_PATH=$path" >> "$GITHUB_ENV"
+      - name: Browser tests
+        run: |
+          mkdir -p "$SCREENSHOTS"
+          npm run test:e2e
+        env:
+          SCREENSHOTS: ${{ runner.temp }}/screenshots
+      - name: Keep the screenshots of a failed run
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: screenshots
+          path: ${{ runner.temp }}/screenshots
+          if-no-files-found: ignore
+          retention-days: 7
+      - name: Build the packages
+        run: |
+          set -euo pipefail
+          npm run build
+          npm run build:firefox
+          version="$(node -p "require('./package.json').version")"
+          mkdir packages
+          for target in chromium firefox; do
+            (cd "dist/$target" && zip -qrX "../../packages/atria-$version-$target.zip" .)
+          done
+          (cd packages && sha256sum -- *.zip | tee SHA256SUMS)
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: packages
+          path: packages
+          if-no-files-found: error
+          retention-days: 14
