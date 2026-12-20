@@ -28,7 +28,12 @@ its sky changes with the time of day.
 
 ## Install
 
-Atria is not in the extension stores yet. Build it first; this needs Node.js 24 or later.
+**Arch Linux:** install [`firefox-extension-atria`](https://aur.archlinux.org/packages/firefox-extension-atria)
+or [`chromium-extension-atria`](https://aur.archlinux.org/packages/chromium-extension-atria) from the AUR.
+The second one is for Google Chrome too.
+
+**Everywhere else:** Atria is not in the extension stores yet. Build it first; this needs Node.js 24 or
+later.
 
 ```sh
 npm ci
