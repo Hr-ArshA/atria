@@ -75,10 +75,8 @@ Atria works, why, and what its limits are.
 
 ## Roadmap
 
-1. **Now (0.1):** the core page, plugin foundation and three example plugins.
-2. **Next:** store releases, drag-and-drop widget order, settings export and import, translations.
-3. **Later:** a community plugin registry with search, install and updates; signed packages; free
-   widget positioning.
+Plans and progress are on the [Atria roadmap](https://github.com/users/Panahifarah/projects/9) board.
+Ideas and bug reports are welcome in the [issues](https://github.com/Panahifarah/atria/issues).
 
 ## License
 
