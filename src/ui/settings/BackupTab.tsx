@@ -8,10 +8,13 @@ import {
   restoreBackup,
   type Backup,
 } from '../../backup.ts';
+import { listNames, locale, t } from '../../core/i18n.ts';
+import type { PluginManifest } from '../../plugin-api/types.ts';
+import { localizeManifest } from '../../plugins/manifest.ts';
 import { readBundled } from '../../plugins/sources.ts';
 import { Section } from './fields.tsx';
 
-const listNames = (names: string[]) => new Intl.ListFormat('en').format(names);
+const nameOf = ({ manifest }: { manifest: PluginManifest }) => localizeManifest(manifest).name;
 
 export function BackupTab() {
   const [backup, setBackup] = useState<Backup | null>(null);
@@ -43,7 +46,7 @@ export function BackupTab() {
 
   const open = async (file: File) => {
     setRestored(null);
-    if (file.size > BACKUP_LIMIT) throw new BackupError('This file is too large for a backup.');
+    if (file.size > BACKUP_LIMIT) throw new BackupError(t('backup.tooLarge'));
     setBackup(parseBackup(await file.text(), await readBundled()));
   };
 
@@ -77,19 +80,16 @@ export function BackupTab() {
 
   return (
     <>
-      <Section title="Save a backup">
-        <p>
-          One file with your settings, background image, plugins and everything they saved. It is
-          not encrypted, so keep it somewhere private.
-        </p>
+      <Section title={t('backup.save')}>
+        <p>{t('backup.saveHint')}</p>
         <button type="button" class="button" disabled={busy} onClick={() => run(download)}>
-          Download backup
+          {t('backup.download')}
         </button>
       </Section>
-      <Section title="Restore a backup">
-        <p>You can check what is in the file before anything changes.</p>
+      <Section title={t('backup.restore')}>
+        <p>{t('backup.restoreHint')}</p>
         <label class="button">
-          Choose a backup file
+          {t('backup.choose')}
           <input
             type="file"
             accept=".json,application/json"
@@ -117,28 +117,28 @@ function BackupReview(props: {
   children: ComponentChildren;
 }) {
   const { backup, busy } = props;
-  const names = backup.plugins.map(({ manifest }) => manifest.name);
+  const names = backup.plugins.map(nameOf);
   const unchecked = backup.plugins.filter(({ code }) => code !== null);
   return (
-    <Section title="Restore this backup?">
+    <Section title={t('backup.confirm')}>
       {backup.created && (
-        <p>Saved on {backup.created.toLocaleDateString('en', { dateStyle: 'long' })}.</p>
+        <p>
+          {t('backup.date', {
+            date: backup.created.toLocaleDateString(locale().language, { dateStyle: 'long' }),
+          })}
+        </p>
       )}
       <ul class="permissions">
-        <li>Settings</li>
-        {backup.image && <li>Background image</li>}
-        {names.length > 0 && <li>{listNames(names)}, with their options and data</li>}
+        <li>{t('settings')}</li>
+        {backup.image && <li>{t('backup.image')}</li>}
+        {names.length > 0 && <li>{t('backup.plugins', { names: listNames(names) })}</li>}
       </ul>
       {unchecked.length > 0 && (
-        <p class="hint">
-          Atria has not checked {listNames(unchecked.map(({ manifest }) => manifest.name))}. Only
-          restore a backup that you made yourself.
-        </p>
+        <p class="hint">{t('backup.unchecked', { names: listNames(unchecked.map(nameOf)) })}</p>
       )}
       <Skipped names={backup.skipped} />
       <p>
-        <strong>This replaces your current settings, background image and plugins,</strong>{' '}
-        including everything the plugins saved.
+        <strong>{t('backup.replaces')}</strong>
       </p>
       {props.children}
       <div class="actions">
@@ -148,10 +148,10 @@ function BackupReview(props: {
           disabled={busy}
           onClick={props.onRestore}
         >
-          {busy ? 'Restoring' : 'Replace everything'}
+          {t(busy ? 'backup.restoring' : 'backup.replace')}
         </button>
         <button type="button" class="text-button" disabled={busy} onClick={props.onCancel}>
-          Cancel
+          {t('cancel')}
         </button>
       </div>
     </Section>
@@ -161,20 +161,16 @@ function BackupReview(props: {
 function RestoreResult({ backup }: { backup: Backup }) {
   const waiting = backup.plugins
     .filter(({ enabled, manifest }) => enabled && manifest.permissions.length)
-    .map(({ manifest }) => manifest.name);
+    .map(nameOf);
   return (
     <div role="status">
-      <p>Your backup is restored.</p>
-      {waiting.length > 0 && (
-        <p>
-          Open Plugins to allow what {listNames(waiting)} asked for. Until then it does not run.
-        </p>
-      )}
+      <p>{t('backup.restored')}</p>
+      {waiting.length > 0 && <p>{t('backup.waiting', { names: listNames(waiting) })}</p>}
     </div>
   );
 }
 
 function Skipped({ names }: { names: string[] }) {
   if (!names.length) return null;
-  return <p class="hint">Not available in this edition of Atria: {listNames(names)}.</p>;
+  return <p class="hint">{t('backup.skipped', { names: listNames(names) })}</p>;
 }

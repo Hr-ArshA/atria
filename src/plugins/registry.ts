@@ -1,3 +1,4 @@
+import { t } from '../core/i18n.ts';
 import { sameJson } from '../core/json.ts';
 import { KEYS, read, remove, update, write } from '../core/storage.ts';
 import type { Placement, PluginManifest, SettingValue } from '../plugin-api/types.ts';
@@ -110,7 +111,7 @@ export interface LoadedPlugin extends PluginPackage {
 export async function load(plugin: InstalledPlugin): Promise<LoadedPlugin> {
   const pkg = await loadPackage(plugin);
   if (pkg.manifest.id !== plugin.id) {
-    throw new Error(`The plugin's id changed to ${pkg.manifest.id}. Add it again.`);
+    throw new Error(t('failure.idChanged', { id: pkg.manifest.id }));
   }
   // Bundled plugins change with Atria itself and development plugins change at any time.
   if (!sameJson(pkg.manifest, plugin.manifest) || pkg.icon !== plugin.icon) {
@@ -122,7 +123,7 @@ export async function load(plugin: InstalledPlugin): Promise<LoadedPlugin> {
 async function loadPackage(plugin: InstalledPlugin): Promise<PluginPackage> {
   const { id, source, manifest, icon } = plugin;
   if (source.type === 'bundled') return readPackage(bundledReader(id));
-  if (globalThis.STORE_EDITION) throw new Error('This edition of Atria runs only its own plugins.');
+  if (globalThis.STORE_EDITION) throw new Error(t('failure.edition'));
 
   const stored = await read(KEYS.pluginCode(id));
   if (source.type === 'development') {
@@ -135,6 +136,6 @@ async function loadPackage(plugin: InstalledPlugin): Promise<PluginPackage> {
       if (!(error instanceof TypeError)) throw error;
     }
   }
-  if (typeof stored !== 'string') throw new Error('The plugin code is missing. Add it again.');
+  if (typeof stored !== 'string') throw new Error(t('failure.codeMissing'));
   return { manifest, code: stored, ...(icon && { icon }) };
 }

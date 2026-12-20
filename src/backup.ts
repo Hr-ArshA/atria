@@ -1,3 +1,4 @@
+import { t } from './core/i18n.ts';
 import { loadImage, prepareImage, putImage, replaceImages } from './core/image.ts';
 import { normalizeSettings, type Settings } from './core/settings.ts';
 import { KEYS, read, replaceAll, update, write } from './core/storage.ts';
@@ -80,22 +81,22 @@ export function parseBackup(text: string, bundled: PluginPackage[]): Backup {
   try {
     json = JSON.parse(text);
   } catch {
-    throw new BackupError('This file is not an Atria backup.');
+    throw new BackupError(t('backup.notBackup'));
   }
   if (!isObject(json) || json.format !== FORMAT || typeof json.version !== 'number') {
-    throw new BackupError('This file is not an Atria backup.');
+    throw new BackupError(t('backup.notBackup'));
   }
   if (json.version > VERSION) {
-    throw new BackupError('This backup was made by a newer version of Atria. Update Atria first.');
+    throw new BackupError(t('backup.newer'));
   }
-  if (!Array.isArray(json.plugins)) throw new BackupError('The list of plugins is damaged.');
+  if (!Array.isArray(json.plugins)) throw new BackupError(t('backup.listDamaged'));
 
   const plugins: RestoredPlugin[] = [];
   const skipped: string[] = [];
   const seen = new Set<string>();
   for (const raw of json.plugins as unknown[]) {
     if (!isObject(raw) || typeof raw.id !== 'string' || seen.has(raw.id)) {
-      throw new BackupError('The list of plugins is damaged.');
+      throw new BackupError(t('backup.listDamaged'));
     }
     seen.add(raw.id);
     const plugin = parsePlugin(raw, raw.id, bundled);
@@ -130,7 +131,7 @@ function parsePlugin(raw: Values, id: string, bundled: PluginPackage[]): Restore
     ({ manifest, icon } = included);
   } else {
     if (globalThis.STORE_EDITION) return null;
-    const damaged = new BackupError(`The plugin ${nameOf(raw, id)} is damaged in this backup.`);
+    const damaged = new BackupError(t('backup.pluginDamaged', { name: nameOf(raw, id) }));
     const result = parseManifest(raw.manifest);
     if (!result.ok || result.manifest.id !== id || included) throw damaged;
     if (typeof raw.code !== 'string' || raw.code.length > LIMITS.code) throw damaged;
@@ -149,7 +150,7 @@ function parsePlugin(raw: Values, id: string, bundled: PluginPackage[]): Restore
     Object.keys(data).some((key) => !STORAGE_KEY.test(key)) ||
     JSON.stringify(data).length > STORAGE_LIMIT
   ) {
-    throw new BackupError(`The data of ${manifest.name} is damaged in this backup.`);
+    throw new BackupError(t('backup.dataDamaged', { name: manifest.name }));
   }
   return {
     manifest,
@@ -228,7 +229,7 @@ function toDataUri(blob: Blob): Promise<string> {
 
 /** Only unpacks the file. Whether it is an image shows when it is decoded. */
 function fromDataUri(value: unknown): Blob {
-  const damaged = new BackupError('The background image is damaged in this backup.');
+  const damaged = new BackupError(t('backup.imageDamaged'));
   if (typeof value !== 'string') throw damaged;
   const comma = value.indexOf(',');
   const type = /^data:(image\/[\w.+-]+);base64$/.exec(value.slice(0, Math.max(comma, 0)))?.[1];

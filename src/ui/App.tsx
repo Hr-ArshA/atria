@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
+import { setLanguage, t } from '../core/i18n.ts';
 import { Background } from './Background.tsx';
 import { usePaint, usePlugins, useSettings } from './hooks.ts';
 import { SearchBar } from './SearchBar.tsx';
@@ -7,7 +8,9 @@ import { SettingsIcon } from './icons.tsx';
 
 export function App() {
   const [settings, changeSettings] = useSettings();
-  const { installed, status, repaint } = usePlugins();
+  // Before anything below renders, so that all of it is in one language.
+  if (settings) setLanguage(settings.language);
+  const { installed, status, repaint } = usePlugins(settings?.language);
   const [panelOpen, setPanelOpen] = useState(false);
   const searchInput = useRef<HTMLInputElement>(null);
   usePaint(settings, repaint);
@@ -29,8 +32,8 @@ export function App() {
         type="button"
         class="settings-button"
         data-quiet={settings?.interface.quietSettingsButton}
-        aria-label="Settings"
-        title="Settings"
+        aria-label={t('settings')}
+        title={t('settings')}
         onClick={() => setPanelOpen(true)}
       >
         <SettingsIcon />

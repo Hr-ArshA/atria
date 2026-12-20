@@ -1,7 +1,9 @@
+import { locale, matchLanguage } from '../core/i18n.ts';
 import {
   API_VERSION,
   PERMISSIONS,
   PLACEMENTS,
+  type ManifestTranslation,
   type Permission,
   type Placement,
   type PluginManifest,
@@ -72,6 +74,7 @@ export function parseManifest(json: unknown): ManifestResult {
   const hosts = parseHosts(json.hosts, permissions, errors);
   const widget = parseWidget(json.widget, errors);
   const settings = parseSettings(json.settings, errors);
+  const locales = parseLocales(json.locales, errors);
   const name = text('name', 60, true);
   const description = text('description', 200, false);
   const author = text('author', 100, false);
@@ -93,6 +96,7 @@ export function parseManifest(json: unknown): ManifestResult {
       ...(homepage && { homepage }),
       ...(icon && { icon }),
       ...(widget && { widget }),
+      ...(locales && { locales }),
     },
   };
 }
@@ -161,6 +165,94 @@ function parseSettings(value: unknown, errors: string[]): SettingField[] {
     seen.add(field.key);
     return [field];
   });
+}
+
+const LANGUAGE_TAG = /^[a-z]{2,3}(?:-[A-Za-z0-9]{2,8})*$/;
+
+function parseLocales(value: unknown, errors: string[]): PluginManifest['locales'] {
+  if (value === undefined) return undefined;
+  if (!isObject(value)) {
+    errors.push('"locales" must be an object with language tags such as "fa" as keys.');
+    return undefined;
+  }
+  return Object.fromEntries(
+    Object.entries(value).flatMap(([tag, raw]) => {
+      const translation = LANGUAGE_TAG.test(tag) && parseTranslation(raw);
+      if (translation) return [[tag, translation]];
+      errors.push(
+        `The "locales" entry ${JSON.stringify(tag)} needs a language tag and texts as in the manifest.`,
+      );
+      return [];
+    }),
+  );
+}
+
+/** Null if a text is not a string or too long. The limits are those of the original texts. */
+function parseTranslation(raw: unknown): ManifestTranslation | null {
+  let valid = true;
+  const object = (value: unknown): Raw => {
+    if (value === undefined) return {};
+    if (!isObject(value)) valid = false;
+    return isObject(value) ? value : {};
+  };
+  const text = (value: unknown, limit: number): string | undefined => {
+    if (value === undefined) return undefined;
+    if (typeof value === 'string' && value.trim() && value.length <= limit) return value;
+    valid = false;
+    return undefined;
+  };
+  const texts = (value: Raw, limits: Record<string, number>) =>
+    Object.fromEntries(
+      Object.entries(limits).flatMap(([key, limit]) => {
+        const found = text(value[key], limit);
+        return found === undefined ? [] : [[key, found]];
+      }),
+    );
+
+  if (!isObject(raw)) return null;
+  const settings = Object.fromEntries(
+    Object.entries(object(raw.settings)).map(([key, field]) => {
+      const options = Object.entries(object(object(field).options)).map(([option, label]) => [
+        option,
+        text(label, 80) ?? '',
+      ]);
+      return [
+        key,
+        {
+          ...texts(object(field), { label: 80, description: 200 }),
+          ...(options.length && { options: Object.fromEntries(options) as Record<string, string> }),
+        },
+      ];
+    }),
+  );
+  const result = { ...texts(raw, { name: 60, description: 200 }), settings };
+  return valid ? result : null;
+}
+
+/** The manifest with its texts in the language of Atria, only for showing it. */
+export function localizeManifest(
+  manifest: PluginManifest,
+  language: string = locale().language,
+): PluginManifest {
+  const { locales = {} } = manifest;
+  const tag = matchLanguage(language, Object.keys(locales));
+  if (!tag) return manifest;
+  const { name, description, settings = {} } = locales[tag]!;
+  return {
+    ...manifest,
+    name: name ?? manifest.name,
+    description: description ?? manifest.description,
+    settings: manifest.settings.map((field) => {
+      const texts = Object.hasOwn(settings, field.key) ? settings[field.key]! : {};
+      const { options: labels = {}, ...rest } = texts;
+      if (field.type !== 'select') return { ...field, ...rest };
+      const options = field.options.map(({ value, label }) => ({
+        value,
+        label: Object.hasOwn(labels, value) ? labels[value]! : label,
+      }));
+      return { ...field, ...rest, options };
+    }),
+  };
 }
 
 function parseSetting(raw: unknown): SettingField | null {

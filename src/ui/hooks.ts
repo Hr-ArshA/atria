@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
+import type { LanguageSetting } from '../core/i18n.ts';
 import { loadImage } from '../core/image.ts';
 import { sameJson } from '../core/json.ts';
 import { applyPaint, cachePaint, paintFrom } from '../core/paint.ts';
@@ -95,7 +96,9 @@ export interface Plugins {
 }
 
 /** Keeps running plugins in step with storage. The slots must exist before this mounts. */
-export function usePlugins(): Plugins & { repaint: () => void } {
+export function usePlugins(
+  language: LanguageSetting | undefined,
+): Plugins & { repaint: () => void } {
   const [installed, setInstalled] = useState<InstalledPlugin[]>([]);
   const [status, setStatus] = useState<Record<string, PluginStatus>>({});
   const runtime = useRef<PluginRuntime>(null);
@@ -118,6 +121,11 @@ export function usePlugins(): Plugins & { repaint: () => void } {
       if (key === KEYS.plugins) void refresh();
     });
   }, []);
+
+  // Plugins learn their language when they start, so this restarts those that run in another one.
+  useEffect(() => {
+    if (language) void listInstalled().then((plugins) => runtime.current?.sync(plugins));
+  }, [language]);
 
   const repaint = useCallback(() => runtime.current?.broadcastTheme(), []);
   return { installed, status, repaint };

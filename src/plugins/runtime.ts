@@ -1,9 +1,10 @@
+import { locale, t } from '../core/i18n.ts';
 import { canonicalJson, sameJson } from '../core/json.ts';
 import { KEYS, onStorageChange, read } from '../core/storage.ts';
 import type { HostMessage, InitMessage, PluginMessage } from '../plugin-api/protocol.ts';
 import type { Placement, PluginTheme } from '../plugin-api/types.ts';
 import { handleRequest } from './broker.ts';
-import { resolveConfig, WIDGET_WIDTH } from './manifest.ts';
+import { localizeManifest, resolveConfig, WIDGET_WIDTH } from './manifest.ts';
 import { load, type InstalledPlugin, type LoadedPlugin } from './registry.ts';
 
 export type PluginStatus =
@@ -89,6 +90,7 @@ export class PluginRuntime {
         plugin.approved,
         installed.granted,
         placementOf(installed),
+        locale(),
       ]);
       const current = this.#running.get(id);
       if (current?.signature === signature) {
@@ -127,7 +129,7 @@ export class PluginRuntime {
     frame.setAttribute('sandbox', 'allow-scripts allow-forms');
     frame.className = 'plugin-frame';
     // Not `title`, which would show a tooltip over the whole widget.
-    frame.ariaLabel = manifest.name;
+    frame.ariaLabel = localizeManifest(manifest).name;
     frame.dataset.plugin = id;
     frame.style.width = `${manifest.widget?.width ?? WIDGET_WIDTH.default}px`;
     frame.style.order = String(order);
@@ -146,13 +148,13 @@ export class PluginRuntime {
       dispose();
       this.#options.onStatus(id, { state: 'failed', message });
     };
-    const timer = setTimeout(() => fail('The plugin did not start in time.'), START_TIMEOUT);
+    const timer = setTimeout(() => fail(t('failure.timeout')), START_TIMEOUT);
 
     let loads = 0;
     frame.addEventListener('load', () => {
       loads += 1;
       // A second load means the plugin tried to navigate away. It loses its connection.
-      if (loads > 1) return fail('The plugin tried to leave its frame and was stopped.');
+      if (loads > 1) return fail(t('failure.leftFrame'));
       const { name, version } = manifest;
       const init: InitMessage = {
         type: 'atria:init',
@@ -160,6 +162,7 @@ export class PluginRuntime {
         code: plugin.code,
         theme,
         settings,
+        locale: locale(),
       };
       // A sandboxed frame has an opaque origin, which only "*" can address.
       frame.contentWindow?.postMessage(init, '*', [remote]);

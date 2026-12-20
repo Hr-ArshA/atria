@@ -27,7 +27,7 @@ export default {
     /** @param {SettingValues} settings */
     const render = (settings) => {
       const now = new Date();
-      time.textContent = now.toLocaleTimeString(undefined, {
+      time.textContent = now.toLocaleTimeString(atria.language, {
         hour: 'numeric',
         minute: '2-digit',
         ...(settings.showSeconds && { second: '2-digit' }),
@@ -36,7 +36,7 @@ export default {
         }),
       });
       date.style.display = settings.showDate ? '' : 'none';
-      date.textContent = now.toLocaleDateString(undefined, {
+      date.textContent = now.toLocaleDateString(atria.language, {
         weekday: 'long',
         day: 'numeric',
         month: 'long',

@@ -78,6 +78,7 @@ async function start(port: MessagePort, init: InitMessage): Promise<void> {
   const atria: AtriaApi = {
     apiVersion: API_VERSION,
     plugin: init.plugin,
+    language: init.locale.format,
     ui: {
       registerWidget() {
         const root = document.getElementById('root')!;
@@ -104,6 +105,8 @@ async function start(port: MessagePort, init: InitMessage): Promise<void> {
     },
   };
 
+  document.documentElement.lang = init.locale.language;
+  document.documentElement.dir = init.locale.direction;
   applyTheme(theme);
   try {
     const module: { default?: AtriaPlugin } = globalThis.STORE_EDITION

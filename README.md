@@ -21,6 +21,8 @@ its sky changes with the time of day.
 - **Order.** Drag plugins in the settings to change the order of their widgets.
 - **Backup.** Save your settings, background image, plugins and their data to one file, and restore it
   in any browser that runs Atria.
+- **Your language.** English and Persian so far, with right-to-left layout. You can
+  [add yours](docs/translating.md).
 - **Private.** No account, no server, no tracking. Everything stays in your browser. See the
   [privacy policy](PRIVACY.md).
 

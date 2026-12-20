@@ -39,17 +39,25 @@ flash before a dark theme loads. `boot.js` applies the cached look before the fi
 **Text color follows the background.** Brightness is measured when an image is uploaded. Whatever sits
 on the background, plugins included, uses the result together with the overlay strength.
 
+**Translations are plain JSON inside the bundle.** Extensions have a system for this, but it only follows
+the browser's language, and many people read another one. It is used only for the description that the
+browser shows. Missing texts fall back to English, and a test compares keys and placeholders.
+
+**Left and right stay where they are.** The text and the settings panel turn around in right-to-left
+languages. Widgets and the settings button do not, because the user placed them on a side of the screen.
+
 ## Storage
 
-| Where                  | Key                  | Contents                                             |
-| ---------------------- | -------------------- | ---------------------------------------------------- |
-| `chrome.storage.local` | `settings`           | Core settings                                        |
-|                        | `plugins`            | List of installed plugins, manifests and permissions |
-|                        | `plugin-code:<id>`   | Code of plugins that did not come with Atria         |
-|                        | `plugin-config:<id>` | Values of the plugin's settings                      |
-|                        | `plugin-data:<id>`   | What the plugin stored                               |
-| IndexedDB `atria`      | `images`             | The background image, at most 3840 pixels wide       |
-| `localStorage`         | `atria:paint`        | The cached look                                      |
+| Where                  | Key                  | Contents                                                 |
+| ---------------------- | -------------------- | -------------------------------------------------------- |
+| `chrome.storage.local` | `settings`           | Core settings                                            |
+|                        | `plugins`            | List of installed plugins, manifests and permissions     |
+|                        | `plugin-code:<id>`   | Code of plugins that did not come with Atria             |
+|                        | `plugin-config:<id>` | Values of the plugin's settings                          |
+|                        | `plugin-data:<id>`   | What the plugin stored                                   |
+| IndexedDB `atria`      | `images`             | The background image, at most 3840 pixels wide           |
+| `localStorage`         | `atria:paint`        | The cached look                                          |
+|                        | `atria:language`     | The chosen language, needed before the settings are read |
 
 Updating a plugin replaces its code and manifest only. Settings are checked when read, and a damaged
 field falls back to its default without affecting the rest. Writes that depend on the current value
@@ -57,7 +65,7 @@ hold a Web Lock, so several open tabs do not overwrite each other.
 
 ## Backup
 
-`src/backup.ts` writes one JSON file with all of the above except the cached look. The code of plugins
+`src/backup.ts` writes one JSON file with all of the above except `localStorage`. The code of plugins
 that did not come with Atria is included, because they could not be restored without it. Permissions
 are not: the file is untrusted, so restored plugins that need any wait until the user agrees again.
 

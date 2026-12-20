@@ -49,6 +49,19 @@ export interface PluginManifest {
   hosts: string[];
   widget?: { placement: Placement; width: number };
   settings: SettingField[];
+  /** Translations of the texts above, by language tag such as `fa` or `pt-BR`. */
+  locales?: Record<string, ManifestTranslation>;
+}
+
+/** Everything is optional. What is missing stays as it is in the manifest. */
+export interface ManifestTranslation {
+  name?: string;
+  description?: string;
+  /** By the key of the setting. `options` maps each value to its label. */
+  settings?: Record<
+    string,
+    { label?: string; description?: string; options?: Record<string, string> }
+  >;
 }
 
 export interface PluginTheme {
@@ -85,6 +98,11 @@ export interface AtriaEvents {
 export interface AtriaApi {
   readonly apiVersion: number;
   readonly plugin: { readonly id: string; readonly name: string; readonly version: string };
+  /**
+   * The user's language as a tag such as `fa` or `en-GB`, for `Intl` and for choosing texts. It
+   * stays the same while the plugin runs. Older versions of Atria do not have it.
+   */
+  readonly language: string;
   readonly ui: {
     /** Shows the plugin's widget and returns the element to render into. */
     registerWidget(): HTMLElement;

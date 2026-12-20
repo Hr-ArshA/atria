@@ -22,5 +22,27 @@
     },
     { "key": "showDate", "type": "boolean", "label": "Show the date", "default": true },
     { "key": "showSeconds", "type": "boolean", "label": "Show seconds", "default": false }
-  ]
+  ],
+  "locales": {
+    "fa": {
+      "name": "ساعت",
+      "description": "ساعت و تاریخ به زبان شما.",
+      "settings": {
+        "hours": {
+          "label": "نمایش ساعت",
+          "options": {
+            "auto": "خودکار",
+            "h12": "۱۲ ساعته",
+            "h23": "۲۴ ساعته"
+          }
+        },
+        "showDate": {
+          "label": "نمایش تاریخ"
+        },
+        "showSeconds": {
+          "label": "نمایش ثانیه"
+        }
+      }
+    }
+  }
 }

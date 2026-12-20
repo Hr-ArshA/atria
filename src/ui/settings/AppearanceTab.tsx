@@ -1,15 +1,14 @@
 import { useState } from 'preact/hooks';
+import { LANGUAGE_SETTINGS, nativeName, t } from '../../core/i18n.ts';
 import { saveImage } from '../../core/image.ts';
 import { MAX_VEIL, type BackgroundSettings, type Settings } from '../../core/settings.ts';
 import type { ChangeSettings } from '../hooks.ts';
-import { Choice, Section, Toggle } from './fields.tsx';
+import { Choice, Section, Select, Toggle } from './fields.tsx';
 
 const SWATCHES = ['#e8e4ee', '#a9c3d9', '#5b7c99', '#3f6b5f', '#7a3b4a', '#2a2540', '#000000'];
-const STOPS = [0, 50, 100];
-const NAMES = {
-  x: { 0: 'left', 50: 'center', 100: 'right' },
-  y: { 0: 'Top', 50: 'Middle', 100: 'Bottom' },
-} as Record<'x' | 'y', Record<number, string>>;
+const STOPS = [0, 50, 100] as const;
+const COLUMNS = { 0: 'left', 50: 'center', 100: 'right' } as const;
+const ROWS = { 0: 'top', 50: 'middle', 100: 'bottom' } as const;
 
 interface Props {
   settings: Settings;
@@ -25,29 +24,29 @@ export function AppearanceTab({ settings, onChange }: Props) {
 
   return (
     <>
-      <Section title="Theme">
+      <Section title={t('theme')}>
         <Choice
-          label="Theme"
+          label={t('theme')}
           hideLabel
           value={settings.theme}
           options={[
-            { value: 'system', label: 'System' },
-            { value: 'light', label: 'Light' },
-            { value: 'dark', label: 'Dark' },
+            { value: 'system', label: t('theme.system') },
+            { value: 'light', label: t('theme.light') },
+            { value: 'dark', label: t('theme.dark') },
           ]}
           onChange={(theme) => onChange((current) => ({ ...current, theme }))}
         />
       </Section>
 
-      <Section title="Background">
+      <Section title={t('background')}>
         <Choice
-          label="Background"
+          label={t('background')}
           hideLabel
           value={kind}
           options={[
-            { value: 'default', label: 'Open sky' },
-            { value: 'color', label: 'Color' },
-            { value: 'image', label: 'Image' },
+            { value: 'default', label: t('background.openSky') },
+            { value: 'color', label: t('background.color') },
+            { value: 'image', label: t('background.image') },
           ]}
           onChange={(next) => {
             setKind(next);
@@ -60,10 +59,19 @@ export function AppearanceTab({ settings, onChange }: Props) {
         {kind === 'image' && <ImageFields background={background} onChange={setBackground} />}
       </Section>
 
-      <Section title="Page">
+      <Section title={t('page')}>
+        <Select
+          label={t('page.language')}
+          value={settings.language}
+          options={LANGUAGE_SETTINGS.map((value) => ({
+            value,
+            label: value === 'auto' ? t('page.languageAuto') : nativeName(value),
+          }))}
+          onChange={(language) => onChange((current) => ({ ...current, language }))}
+        />
         <Toggle
-          label="Hide the settings button"
-          hint="It appears when you point at the bottom right corner or press Tab."
+          label={t('page.hideButton')}
+          hint={t('page.hideButtonHint')}
           checked={settings.interface.quietSettingsButton}
           onChange={(quietSettingsButton) =>
             onChange((current) => ({
@@ -79,7 +87,7 @@ export function AppearanceTab({ settings, onChange }: Props) {
 
 function ColorField({ color, onChange }: { color: string; onChange: (color: string) => void }) {
   return (
-    <div class="swatches" role="group" aria-label="Background color">
+    <div class="swatches" role="group" aria-label={t('background.colors')}>
       {SWATCHES.map((swatch) => (
         <button
           key={swatch}
@@ -92,7 +100,7 @@ function ColorField({ color, onChange }: { color: string; onChange: (color: stri
         />
       ))}
       <label class="text-button">
-        Custom
+        {t('background.customColor')}
         <input
           type="color"
           value={color}
@@ -119,7 +127,7 @@ function ImageFields(props: {
       const { id, luminance } = await saveImage(file);
       onChange({ kind: 'image', imageId: id, imageLuminance: luminance });
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'The image could not be saved.');
+      setError(cause instanceof Error ? cause.message : t('image.notSaved'));
     } finally {
       setBusy(false);
     }
@@ -128,7 +136,7 @@ function ImageFields(props: {
   return (
     <>
       <label class="button">
-        {busy ? 'Saving image' : background.imageId ? 'Replace image' : 'Choose an image'}
+        {t(busy ? 'image.saving' : background.imageId ? 'image.replace' : 'image.choose')}
         <input
           type="file"
           accept="image/*"
@@ -148,12 +156,12 @@ function ImageFields(props: {
       {background.imageId && (
         <>
           <Choice
-            label="Size"
+            label={t('image.size')}
             value={background.fit}
             options={[
-              { value: 'cover', label: 'Fill' },
-              { value: 'contain', label: 'Fit' },
-              { value: 'tile', label: 'Tile' },
+              { value: 'cover', label: t('image.fill') },
+              { value: 'contain', label: t('image.fit') },
+              { value: 'tile', label: t('image.tile') },
             ]}
             onChange={(fit) => onChange({ fit })}
           />
@@ -163,8 +171,8 @@ function ImageFields(props: {
           <PositionField position={background.position} onChange={onChange} />
           <label class="field field-row">
             <span>
-              Overlay
-              <small>Softens the image so the page stays readable.</small>
+              {t('image.overlay')}
+              <small>{t('image.overlayHint')}</small>
             </span>
             <input
               type="range"
@@ -187,7 +195,7 @@ function PositionField(props: {
 }) {
   return (
     <fieldset class="field field-row">
-      <legend>Focus on</legend>
+      <legend>{t('image.focus')}</legend>
       <div class="position-grid">
         {STOPS.flatMap((y) =>
           STOPS.map((x) => (
@@ -195,7 +203,7 @@ function PositionField(props: {
               key={`${x}-${y}`}
               type="radio"
               name="position"
-              aria-label={`${NAMES.y[y]} ${NAMES.x[x]}`}
+              aria-label={t(`place.${ROWS[y]}-${COLUMNS[x]}`)}
               checked={props.position.x === x && props.position.y === y}
               onChange={() => props.onChange({ position: { x, y } })}
             />

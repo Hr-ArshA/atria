@@ -36,6 +36,7 @@ Every plugin has a `plugin.json` at the top of its folder.
 | `permissions` | no       | See below                                                                                                                                                        |
 | `hosts`       | no       | Required with the `network` permission                                                                                                                           |
 | `widget`      | no       | Where the widget appears at first, and how wide it is                                                                                                            |
+| `locales`     | no       | Translations, see below                                                                                                                                          |
 | `settings`    | no       | Options that Atria shows in its settings panel                                                                                                                   |
 
 Paths are relative to the folder and cannot leave it. Unknown fields are ignored.
@@ -80,3 +81,24 @@ start with a lowercase letter and contain letters and digits, up to 40.
 
 Atria only passes values that fit the current manifest. If an update makes a stored value invalid,
 the plugin gets the default instead.
+
+## Translations
+
+`locales` holds translations by language tag. Everything in it is optional, and what is missing stays as
+it is in the manifest. `options` maps the value of a `select` to its label.
+
+```json
+"locales": {
+  "fa": {
+    "name": "آب‌وهوا",
+    "description": "آب‌وهوای جایی که هستید.",
+    "settings": {
+      "city": { "label": "شهر" },
+      "unit": { "label": "واحد", "options": { "c": "سلسیوس", "f": "فارنهایت" } }
+    }
+  }
+}
+```
+
+Texts have the same limits as the originals, and labels have up to 80 characters. Atria 0.1 ignores
+`locales`.

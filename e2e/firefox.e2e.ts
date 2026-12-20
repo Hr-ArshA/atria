@@ -126,6 +126,16 @@ for (const edition of ['firefox', 'firefox-store']) {
         assert.equal(note, 'Buy milk');
       });
 
+      await firefox.run(`await chrome.storage.local.set({ settings: { language: 'fa' } });`);
+      await retry(async () => {
+        assert.equal(await firefox.run('return document.documentElement.dir;'), 'rtl');
+      });
+      await retry(() =>
+        firefox.inFrame(frame('clock'), async () => {
+          assert.match(await firefox.run('return document.body.innerText;'), /[۰-۹]:[۰-۹]{2}/);
+        }),
+      );
+
       await firefox.type('.search-input', `localhost:${PORT}/page${ENTER}`);
       await retry(async () => {
         assert.equal(await address(firefox), `http://localhost:${PORT}/page`);

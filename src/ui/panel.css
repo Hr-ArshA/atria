@@ -34,7 +34,8 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin: 0 -12px 12px -10px;
+  margin-block: 0 12px;
+  margin-inline: -10px -12px;
   padding-block: 16px;
   background: var(--surface);
 }
@@ -118,7 +119,7 @@ small {
 }
 /* A floated legend takes part in the flex row. */
 .field-row legend:not(.visually-hidden) {
-  float: left;
+  float: inline-start;
   padding: 0;
 }
 .panel input:is([type='text'], [type='url'], [type='number']),
@@ -196,7 +197,7 @@ small {
   content: '';
   position: absolute;
   top: 3px;
-  left: 3px;
+  inset-inline-start: 3px;
   width: 18px;
   height: 18px;
   border-radius: 50%;
@@ -208,6 +209,9 @@ small {
 }
 .switch:checked::after {
   transform: translateX(16px);
+}
+[dir='rtl'] .switch:checked::after {
+  transform: translateX(-16px);
 }
 
 .button {
@@ -287,7 +291,9 @@ small {
   display: grid;
   grid-template-columns: repeat(3, 28px);
   gap: 4px;
-  margin-left: auto;
+  margin-inline-start: auto;
+  /* Shows places on the screen, which are the same in every language. */
+  direction: ltr;
 }
 .position-grid input {
   appearance: none;
@@ -333,7 +339,7 @@ small {
 .drag-handle {
   position: absolute;
   inset-block: 0;
-  left: -26px;
+  inset-inline-start: -26px;
   margin-block: auto;
   display: grid;
   place-items: center;
@@ -389,7 +395,8 @@ small {
 .plugin > .error,
 .plugin > .notice,
 .plugin > .disclosure {
-  margin: 8px 0 0 54px;
+  margin-block: 8px 0;
+  margin-inline: 54px 0;
 }
 .notice {
   display: flex;
@@ -425,5 +432,5 @@ small {
   min-width: 0;
 }
 .permissions {
-  padding-left: 20px;
+  padding-inline-start: 20px;
 }

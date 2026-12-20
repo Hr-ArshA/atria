@@ -12,6 +12,12 @@ support it yet, improving the API is usually the better change.
 - Changes to `src/plugin-api/types.ts` must work with existing plugins. Update `docs/plugin-api.md`.
 - Explain new dependencies. There is one at runtime, and that is deliberate.
 
+## Translations
+
+No programming needed, see [docs/translating.md](docs/translating.md). New texts in the interface go into
+`src/locales/en.json`. Do not fill in other languages by guessing: they show English until someone who
+speaks them adds the text.
+
 ## Releases
 
 CI runs the same checks on every push and pull request, and keeps the built packages for 14 days.

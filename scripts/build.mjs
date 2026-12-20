@@ -61,7 +61,10 @@ async function writeStaticFiles() {
   const sandbox = await readFile('src/sandbox/sandbox.html', 'utf8');
   await writeFile(`${out}/sandbox.html`, store ? withoutBlobScripts(sandbox) : sandbox);
   await cp('assets/icons', `${out}/icons`, { recursive: true });
-  await cp('node_modules/@fontsource-variable/jost/LICENSE', `${out}/fonts/LICENSE`);
+  for (const font of ['jost', 'vazirmatn']) {
+    await cp(`node_modules/@fontsource-variable/${font}/LICENSE`, `${out}/fonts/LICENSE-${font}`);
+  }
+  await writeBrowserTexts();
   await cp('plugins', `${out}/plugins`, { recursive: true });
 
   for (const name of plugins) {
@@ -70,6 +73,18 @@ async function writeStaticFiles() {
     if (store) await rm(`${out}/plugins/${name}/${entry}`);
   }
   await writeFile(`${out}/plugins/index.json`, JSON.stringify(plugins));
+}
+
+/** The few texts that the browser shows itself, in the format it asks for. */
+async function writeBrowserTexts() {
+  for (const file of await readdir('src/locales')) {
+    if (!file.endsWith('.json')) continue;
+    const message = (await readJson(`src/locales/${file}`))['extension.description'];
+    if (!message) continue;
+    const folder = `${out}/_locales/${file.replace('.json', '').replace('-', '_')}`;
+    await mkdir(folder, { recursive: true });
+    await writeFile(`${folder}/messages.json`, JSON.stringify({ description: { message } }));
+  }
 }
 
 /** The store edition never runs code from a blob, because its plugins are part of the sandbox. */

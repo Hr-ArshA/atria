@@ -1,3 +1,5 @@
+import { t } from './i18n.ts';
+
 /** Background images live in IndexedDB because they are too large for extension storage. */
 const DB_NAME = 'atria';
 const STORE = 'images';
@@ -57,7 +59,7 @@ export async function prepareImage(file: Blob): Promise<{ blob: Blob; luminance:
   try {
     bitmap = await createImageBitmap(file);
   } catch {
-    throw new Error('This file could not be read as an image. Try a JPEG, PNG or WebP file.');
+    throw new Error(t('image.unreadable'));
   }
   try {
     const luminance = averageLuminance(draw(bitmap, 32, 32).getImageData(0, 0, 32, 32).data);
@@ -77,7 +79,7 @@ export async function prepareImage(file: Blob): Promise<{ blob: Blob; luminance:
 
 function draw(bitmap: ImageBitmap, width: number, height: number) {
   const context = new OffscreenCanvas(width, height).getContext('2d');
-  if (!context) throw new Error('This browser could not process the image.');
+  if (!context) throw new Error(t('image.unsupported'));
   context.drawImage(bitmap, 0, 0, width, height);
   return context;
 }

@@ -123,6 +123,8 @@ label {
   flex-direction: column;
   gap: 16px;
   color: var(--ground-ink);
+  /* The user picks left or right, so that must not flip with the language. */
+  direction: ltr;
 }
 .slot-above,
 .slot-below {
@@ -197,7 +199,8 @@ label {
   flex: 1;
   min-width: 0;
   height: 100%;
-  padding: 0 8px 0 22px;
+  padding-block: 0;
+  padding-inline: 22px 8px;
   border: 0;
   background: none;
   font-size: 19px;
@@ -215,7 +218,7 @@ label {
   place-items: center;
   width: 44px;
   height: 44px;
-  margin-right: 8px;
+  margin-inline-end: 8px;
   border: 0;
   border-radius: 3px;
   background: none;
@@ -230,6 +233,9 @@ label {
 .search-submit[data-empty='true'] {
   opacity: 0;
   visibility: hidden;
+}
+[dir='rtl'] .search-submit svg {
+  transform: scaleX(-1);
 }
 .search-error {
   position: absolute;

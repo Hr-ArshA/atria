@@ -1,4 +1,6 @@
 import { useEffect, useState } from 'preact/hooks';
+import { t } from '../../core/i18n.ts';
+import { localizeManifest } from '../../plugins/manifest.ts';
 import { requestDevelopmentAccess } from '../../plugins/permissions.ts';
 import type { InstalledPlugin } from '../../plugins/registry.ts';
 import type { PluginStatus } from '../../plugins/runtime.ts';
@@ -39,13 +41,13 @@ export function PluginsTab({ plugins, status }: Props) {
         source.type !== 'bundled' &&
         bundled.some(({ manifest }) => manifest.id === pkg.manifest.id)
       ) {
-        throw new Error(`The id ${pkg.manifest.id} belongs to a plugin that comes with Atria.`);
+        throw new Error(t('plugins.idTaken', { id: pkg.manifest.id }));
       }
       setCandidate({ pkg, source });
     } catch (cause) {
       setError(
         cause instanceof TypeError
-          ? 'Nothing answered at that address. Check that the plugin server is running.'
+          ? t('plugins.developNoAnswer')
           : cause instanceof Error
             ? cause.message
             : String(cause),
@@ -69,7 +71,7 @@ export function PluginsTab({ plugins, status }: Props) {
 
   return (
     <>
-      <Section title="Installed">
+      <Section title={t('plugins.installed')}>
         {plugins.length ? (
           <PluginList
             plugins={plugins}
@@ -77,38 +79,40 @@ export function PluginsTab({ plugins, status }: Props) {
             onReview={({ source }, pkg) => setCandidate({ pkg, source })}
           />
         ) : (
-          <p class="hint">No plugins yet. Add one below to put it on your page.</p>
+          <p class="hint">{t('plugins.none')}</p>
         )}
       </Section>
 
       {available.length > 0 && (
-        <Section title="Comes with Atria">
+        <Section title={t('plugins.included')}>
           <ul class="plugin-list">
-            {available.map((pkg) => (
-              <li key={pkg.manifest.id} class="plugin">
-                <div class="plugin-summary">
-                  <PluginIcon name={pkg.manifest.name} icon={pkg.icon} />
-                  <div>
-                    <strong>{pkg.manifest.name}</strong>
-                    <p>{pkg.manifest.description}</p>
+            {available
+              .map((pkg) => ({ pkg, ...localizeManifest(pkg.manifest) }))
+              .map(({ pkg, id, name, description }) => (
+                <li key={id} class="plugin">
+                  <div class="plugin-summary">
+                    <PluginIcon name={name} icon={pkg.icon} />
+                    <div>
+                      <strong>{name}</strong>
+                      <p>{description}</p>
+                    </div>
+                    <button
+                      type="button"
+                      class="button"
+                      aria-label={t('plugins.addNamed', { name })}
+                      onClick={() => setCandidate({ pkg, source: { type: 'bundled' } })}
+                    >
+                      {t('plugins.add')}
+                    </button>
                   </div>
-                  <button
-                    type="button"
-                    class="button"
-                    aria-label={`Add ${pkg.manifest.name}`}
-                    onClick={() => setCandidate({ pkg, source: { type: 'bundled' } })}
-                  >
-                    Add
-                  </button>
-                </div>
-              </li>
-            ))}
+                </li>
+              ))}
           </ul>
         </Section>
       )}
 
       {!globalThis.STORE_EDITION && (
-        <Section title="Add your own">
+        <Section title={t('plugins.addOwn')}>
           <FolderPicker
             onPick={(files) => review({ type: 'folder' }, () => readPackage(folderReader(files)))}
           />
@@ -119,7 +123,7 @@ export function PluginsTab({ plugins, status }: Props) {
             onError={setError}
           />
           {error && (
-            <p class="error" role="alert">
+            <p class="error" role="alert" dir="auto">
               {error}
             </p>
           )}
@@ -140,7 +144,7 @@ function useBundledPlugins(): PluginPackage[] {
 function FolderPicker({ onPick }: { onPick: (files: File[]) => void }) {
   return (
     <label class="button">
-      Add from a folder
+      {t('plugins.addFolder')}
       <input
         type="file"
         // Standard in every browser but missing from Preact's types.
@@ -163,29 +167,30 @@ function DevelopmentForm(props: {
   const [address, setAddress] = useState('');
   return (
     <details class="disclosure">
-      <summary>Load a plugin you are developing</summary>
+      <summary>{t('plugins.develop')}</summary>
       <form
         class="inline-form"
         onSubmit={async (event) => {
           event.preventDefault();
           const url = parseDevelopmentUrl(address);
-          if (!url) return props.onError('Enter an address that starts with http://localhost.');
+          if (!url) return props.onError(t('plugins.developInvalid'));
           if (await requestDevelopmentAccess(url)) props.onLoad(url);
-          else props.onError('Atria needs access to localhost to load the plugin.');
+          else props.onError(t('plugins.developDeclined'));
         }}
       >
         <input
           type="text"
-          aria-label="Plugin address"
+          dir="ltr"
+          aria-label={t('plugins.developAddress')}
           placeholder="http://localhost:4321/"
           value={address}
           onInput={(event) => setAddress(event.currentTarget.value)}
         />
         <button type="submit" class="button">
-          Load
+          {t('plugins.developLoad')}
         </button>
       </form>
-      <p class="hint">Atria loads it again every time you open a tab.</p>
+      <p class="hint">{t('plugins.developHint')}</p>
     </details>
   );
 }

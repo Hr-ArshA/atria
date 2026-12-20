@@ -1,3 +1,4 @@
+import { LANGUAGE_SETTINGS, type LanguageSetting } from './i18n.ts';
 import { ENGINE_IDS, isSearchTemplate, type EngineId } from './engines.ts';
 
 export const THEMES = ['system', 'light', 'dark'] as const;
@@ -26,6 +27,7 @@ export interface BackgroundSettings {
 
 export interface Settings {
   version: 1;
+  language: LanguageSetting;
   theme: Theme;
   search: { engine: EngineId; customUrl: string; newTab: boolean };
   background: BackgroundSettings;
@@ -34,6 +36,7 @@ export interface Settings {
 
 export const DEFAULT_SETTINGS: Settings = {
   version: 1,
+  language: 'auto',
   theme: 'system',
   search: { engine: 'browser', customUrl: '', newTab: false },
   background: {
@@ -86,6 +89,7 @@ export function normalizeSettings(stored: unknown): Settings {
 
   return {
     version: 1,
+    language: oneOf(LANGUAGE_SETTINGS, raw.language, d.language),
     theme: oneOf(THEMES, raw.theme, d.theme),
     search: {
       engine: engine === 'custom' && !customUrl ? d.search.engine : engine,

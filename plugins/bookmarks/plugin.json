@@ -19,5 +19,19 @@
       "max": 30
     },
     { "key": "newTab", "type": "boolean", "label": "Open in a new tab", "default": false }
-  ]
+  ],
+  "locales": {
+    "fa": {
+      "name": "نشانک‌ها",
+      "description": "صفحه‌های نوار نشانک‌ها، با یک کلیک.",
+      "settings": {
+        "limit": {
+          "label": "حداکثر تعداد"
+        },
+        "newTab": {
+          "label": "باز کردن در برگهٔ جدید"
+        }
+      }
+    }
+  }
 }

@@ -7,5 +7,11 @@
   "author": "Atria",
   "icon": "icon.svg",
   "entry": "main.js",
-  "widget": { "placement": "bottom-left", "width": 300 }
+  "widget": { "placement": "bottom-left", "width": 300 },
+  "locales": {
+    "fa": {
+      "name": "یادداشت سریع",
+      "description": "جایی برای نوشتن سریع. روی همین دستگاه ذخیره می‌شود."
+    }
+  }
 }

@@ -418,6 +418,60 @@ test('widgets are reordered by dragging and with the keyboard', async () => {
   await fresh.close();
 });
 
+test('the language can be changed and turns the interface around', async () => {
+  const page = await openTab();
+  await page.evaluate(() => chrome.storage.local.clear());
+  assert.equal(await page.locator('html').getAttribute('lang'), 'en');
+  assert.match(
+    await page.evaluate(() => chrome.runtime.getManifest().description!),
+    /^A minimal, extensible/,
+  );
+  await openSettings(page, 'Plugins');
+  for (const name of ['Clock', 'Bookmarks', 'Quick Notes']) await addBundled(page, name);
+  const place = async (selector: string) => {
+    const { x, y, width } = (await page.locator(selector).boundingBox())!;
+    return [x, y, width].map(Math.round);
+  };
+  const PLACES = ['.search', '.settings-button', 'iframe[data-plugin=quick-notes].is-visible'];
+  await page.locator(PLACES[2]!).waitFor();
+  const before = await Promise.all(PLACES.map(place));
+
+  await page.getByRole('button', { name: 'Appearance', exact: true }).click();
+  await page.getByLabel('Language').selectOption({ label: 'فارسی' });
+  await page.getByRole('heading', { name: 'پس‌زمینه' }).waitFor();
+  assert.equal(await page.locator('html').getAttribute('dir'), 'rtl');
+  assert.equal(await page.title(), 'برگهٔ جدید');
+  const clock = page.frameLocator('iframe[data-plugin=clock]');
+  await clock.getByText(/[۰-۹]:[۰-۹]{2}/).waitFor();
+  await page.frameLocator('iframe[data-plugin=quick-notes]').getByPlaceholder('یادداشتی').waitFor();
+  assert.deepEqual(await Promise.all(PLACES.map(place)), before, 'the page keeps its layout');
+
+  const open = (name: string) => page.getByRole('button', { name, exact: true }).click();
+  await shoot(page, '14-fa-appearance');
+  await open('افزونه‌ها');
+  await page.getByLabel('گزینه‌های ساعت').click();
+  await page.getByLabel('نمایش ساعت').selectOption({ label: '۲۴ ساعته' });
+  await shoot(page, '15-fa-plugins');
+  // Nothing may stick out of the panel, whatever the direction.
+  const overflow = await page
+    .locator('.panel')
+    .evaluate((panel) => panel.scrollWidth - panel.clientWidth);
+  assert.equal(overflow, 0);
+  await open('پشتیبان');
+  await shoot(page, '16-fa-backup');
+  await closeSettings(page);
+  await shoot(page, '17-fa-page');
+  await page.close();
+
+  // Right from the first text, which is drawn before the settings are read.
+  const fresh = await openTab();
+  assert.equal(await fresh.locator('html').getAttribute('lang'), 'fa');
+  await fresh.getByPlaceholder('جستجو کنید').waitFor();
+  await fresh.evaluate(() => chrome.storage.local.clear());
+  await fresh.evaluate(() => localStorage.clear());
+  await fresh.close();
+});
+
 test('a backup brings everything back', async () => {
   const page = await openTab();
   await page.evaluate(() => chrome.storage.local.clear());

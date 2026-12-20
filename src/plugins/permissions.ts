@@ -1,3 +1,4 @@
+import { listNames, t } from '../core/i18n.ts';
 import type { Permission, PluginManifest } from '../plugin-api/types.ts';
 
 /** What the user agreed to when they added the plugin. */
@@ -21,11 +22,13 @@ export function describePermissions({ permissions, hosts }: PluginManifest): str
   return permissions.map((permission) => {
     switch (permission) {
       case 'network':
-        return `Send and receive data with ${hosts.map((host) => host.replace(/^https?:\/\//, '')).join(', ')}`;
+        return t('permission.network', {
+          hosts: listNames(hosts.map((host) => host.replace(/^https?:\/\//, ''))),
+        });
       case 'bookmarks':
-        return 'Read your bookmarks';
+        return t('permission.bookmarks');
       case 'links':
-        return 'Open a page when you click in the plugin';
+        return t('permission.links');
     }
   });
 }

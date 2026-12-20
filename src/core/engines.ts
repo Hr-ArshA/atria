@@ -1,6 +1,7 @@
-/** `browser` hands the query to the browser's own default engine; `custom` uses the user's URL. */
+/** `browser` hands the query to the browser's own default engine; `custom` uses the user's URL.
+ * Those two have no name of their own. */
 export const ENGINES = {
-  browser: { name: 'Browser default', url: null },
+  browser: { name: null, url: null },
   duckduckgo: { name: 'DuckDuckGo', url: 'https://duckduckgo.com/?q=%s' },
   google: { name: 'Google', url: 'https://www.google.com/search?q=%s' },
   bing: { name: 'Bing', url: 'https://www.bing.com/search?q=%s' },
@@ -8,8 +9,8 @@ export const ENGINES = {
   startpage: { name: 'Startpage', url: 'https://www.startpage.com/sp/search?query=%s' },
   ecosia: { name: 'Ecosia', url: 'https://www.ecosia.org/search?q=%s' },
   kagi: { name: 'Kagi', url: 'https://kagi.com/search?q=%s' },
-  custom: { name: 'Custom', url: null },
-} as const satisfies Record<string, { name: string; url: string | null }>;
+  custom: { name: null, url: null },
+} as const satisfies Record<string, { name: string | null; url: string | null }>;
 
 export type EngineId = keyof typeof ENGINES;
 

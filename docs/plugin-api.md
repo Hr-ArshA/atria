@@ -74,6 +74,21 @@ All functions that return a promise reject with an `Error` that explains the pro
 
 The plugin's `id`, `name` and `version`, and the API version Atria provides.
 
+### `atria.language`
+
+The user's language as a tag, for example `fa` or `en-GB`. Use it for `Intl` and to choose your texts:
+
+```js
+const TEXTS = { en: { hello: 'Hello' }, fa: { hello: 'سلام' } };
+const texts = TEXTS[atria.language?.split('-')[0]] ?? TEXTS.en;
+const today = new Date().toLocaleDateString(atria.language);
+```
+
+It can be a language that Atria itself does not have. The plugin restarts when it changes. The frame's
+`dir` is already set, so use logical CSS such as `margin-inline-start`. Atria 0.1 does not have this
+property, which is why the example uses `?.`. Names and settings are translated in the
+[manifest](plugin-manifest.md#translations).
+
 ### `atria.ui.registerWidget()`
 
 Shows the plugin on the page and returns the element to render into. A plugin has one widget. Without

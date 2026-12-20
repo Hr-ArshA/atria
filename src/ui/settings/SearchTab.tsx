@@ -1,10 +1,12 @@
 import { useState } from 'preact/hooks';
 import { ENGINE_IDS, ENGINES, isSearchTemplate, type EngineId } from '../../core/engines.ts';
+import { t } from '../../core/i18n.ts';
 import type { Settings } from '../../core/settings.ts';
 import type { ChangeSettings } from '../hooks.ts';
 import { Section, Select, Toggle } from './fields.tsx';
 
-const OPTIONS = ENGINE_IDS.map((id) => ({ value: id, label: ENGINES[id].name }));
+const labelOf = (id: EngineId) =>
+  ENGINES[id].name ?? t(id === 'browser' ? 'search.engineDefault' : 'search.engineCustom');
 
 export function SearchTab(props: { search: Settings['search']; onChange: ChangeSettings }) {
   const { search } = props;
@@ -18,14 +20,14 @@ export function SearchTab(props: { search: Settings['search']; onChange: ChangeS
     props.onChange((current) => ({ ...current, search: { ...current.search, ...values } }));
 
   return (
-    <Section title="Search">
+    <Section title={t('tab.search')}>
       {globalThis.STORE_EDITION ? (
-        <p class="hint">Atria searches with your browser’s default search engine.</p>
+        <p class="hint">{t('search.usesDefault')}</p>
       ) : (
         <Select
-          label="Search engine"
+          label={t('search.engine')}
           value={engine}
-          options={OPTIONS}
+          options={ENGINE_IDS.map((id) => ({ value: id, label: labelOf(id) }))}
           onChange={(next) => {
             setEngine(next);
             if (next !== 'custom' || isValid) change({ engine: next });
@@ -35,11 +37,12 @@ export function SearchTab(props: { search: Settings['search']; onChange: ChangeS
       {!globalThis.STORE_EDITION && engine === 'custom' && (
         <label class="field">
           <span>
-            Search address
-            <small>Put %s where the search text goes.</small>
+            {t('search.address')}
+            <small>{t('search.addressHint')}</small>
           </span>
           <input
             type="url"
+            dir="ltr"
             value={customUrl}
             placeholder="https://example.com/search?q=%s"
             aria-invalid={showError && !isValid}
@@ -52,14 +55,14 @@ export function SearchTab(props: { search: Settings['search']; onChange: ChangeS
           />
           {showError && !isValid && (
             <p class="error" role="alert">
-              Enter an address that starts with https:// and contains %s.
+              {t('search.addressInvalid')}
             </p>
           )}
         </label>
       )}
       <Toggle
-        label="Open in a new tab"
-        hint="Ctrl+Enter always opens a new tab."
+        label={t('search.newTab')}
+        hint={t('search.newTabHint')}
         checked={search.newTab}
         onChange={(newTab) => change({ newTab })}
       />

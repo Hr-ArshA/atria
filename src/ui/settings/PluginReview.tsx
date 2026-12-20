@@ -1,7 +1,9 @@
 import { useState } from 'preact/hooks';
+import { t } from '../../core/i18n.ts';
+import { localizeManifest } from '../../plugins/manifest.ts';
 import { describePermissions, requestBrowserPermissions } from '../../plugins/permissions.ts';
 import { install, type InstalledPlugin } from '../../plugins/registry.ts';
-import { PluginIcon } from './PluginItem.tsx';
+import { PluginIcon, versionOf } from './PluginItem.tsx';
 import type { Candidate } from './PluginsTab.tsx';
 
 interface Props {
@@ -14,13 +16,14 @@ interface Props {
 export function PluginReview({ candidate, replaces, onDone }: Props) {
   const { pkg, source } = candidate;
   const { manifest } = pkg;
+  const { name, description } = localizeManifest(manifest);
   const [error, setError] = useState('');
   const permissions = describePermissions(manifest);
 
   const add = async () => {
     try {
       if (!(await requestBrowserPermissions(manifest))) {
-        setError(`${manifest.name} was not added because the browser permission was declined.`);
+        setError(t('review.declined', { name }));
         return;
       }
       await install(pkg, source);
@@ -33,19 +36,16 @@ export function PluginReview({ candidate, replaces, onDone }: Props) {
   return (
     <section class="section review">
       <div class="plugin-summary">
-        <PluginIcon name={manifest.name} icon={pkg.icon} />
+        <PluginIcon name={name} icon={pkg.icon} />
         <div>
-          <h3>{manifest.name}</h3>
-          <p>
-            Version {manifest.version}
-            {manifest.author && ` by ${manifest.author}`}
-          </p>
+          <h3>{name}</h3>
+          <p>{versionOf(manifest)}</p>
         </div>
       </div>
-      {manifest.description && <p>{manifest.description}</p>}
+      {description && <p>{description}</p>}
       {permissions.length ? (
         <>
-          <p>This plugin will be able to:</p>
+          <p>{t('review.access')}</p>
           <ul class="permissions">
             {permissions.map((text) => (
               <li key={text}>{text}</li>
@@ -53,15 +53,11 @@ export function PluginReview({ candidate, replaces, onDone }: Props) {
           </ul>
         </>
       ) : (
-        <p>This plugin asks for no special access.</p>
+        <p>{t('review.noAccess')}</p>
       )}
-      {source.type !== 'bundled' && (
-        <p class="hint">Atria has not checked this plugin. Add it only if you trust its author.</p>
-      )}
+      {source.type !== 'bundled' && <p class="hint">{t('review.unchecked')}</p>}
       {replaces && (
-        <p class="hint">
-          It replaces version {replaces.manifest.version} and keeps its settings and data.
-        </p>
+        <p class="hint">{t('review.replaces', { version: replaces.manifest.version })}</p>
       )}
       {error && (
         <p class="error" role="alert">
@@ -70,10 +66,10 @@ export function PluginReview({ candidate, replaces, onDone }: Props) {
       )}
       <div class="actions">
         <button type="button" class="button button-primary" onClick={add}>
-          {replaces ? 'Replace plugin' : 'Add plugin'}
+          {t(replaces ? 'review.replace' : 'review.add')}
         </button>
         <button type="button" class="text-button" onClick={onDone}>
-          Cancel
+          {t('cancel')}
         </button>
       </div>
     </section>

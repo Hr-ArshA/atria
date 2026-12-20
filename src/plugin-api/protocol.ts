@@ -8,6 +8,8 @@ export interface InitMessage {
   code: string;
   theme: PluginTheme;
   settings: SettingValues;
+  /** See `Locale` in core/i18n.ts. */
+  locale: { language: string; format: string; direction: 'ltr' | 'rtl' };
 }
 
 export type HostMessage =

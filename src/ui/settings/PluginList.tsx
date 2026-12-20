@@ -1,5 +1,7 @@
 import type { CSSProperties, TargetedPointerEvent } from 'preact';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
+import { t } from '../../core/i18n.ts';
+import { localizeManifest } from '../../plugins/manifest.ts';
 import { move, type InstalledPlugin } from '../../plugins/registry.ts';
 import type { PluginStatus } from '../../plugins/runtime.ts';
 import type { PluginPackage } from '../../plugins/sources.ts';
@@ -46,7 +48,7 @@ export function PluginList({ plugins, status, onReview }: Props) {
     if (!plugin || from === to || to < 0 || to >= shown.length) return false;
     const ids = shown.map(({ id }) => id);
     setChosen(ids.toSpliced(from, 1).toSpliced(to, 0, plugin.id));
-    setMessage(`${plugin.manifest.name} is now ${to + 1} of ${shown.length}.`);
+    setMessage(t('plugin.moved', { name: nameOf(plugin), place: to + 1, count: shown.length }));
     pendingMoves.current += 1;
     move(plugin.id, to)
       .catch((error: unknown) => {
@@ -107,12 +109,7 @@ export function PluginList({ plugins, status, onReview }: Props) {
   const canMove = shown.length > 1;
   return (
     <>
-      {canMove && (
-        <p class="hint">
-          Drag to change the order, or use the arrow keys on a handle. Widgets in the same position
-          follow it.
-        </p>
-      )}
+      {canMove && <p class="hint">{t('plugins.orderHint')}</p>}
       <ul ref={list} class="plugin-list" data-dragging={drag ? '' : undefined}>
         {shown.map((plugin, index) => (
           <PluginItem
@@ -128,7 +125,7 @@ export function PluginList({ plugins, status, onReview }: Props) {
                   type="button"
                   class="drag-handle"
                   data-handle={plugin.id}
-                  aria-label={`Move ${plugin.manifest.name}`}
+                  aria-label={t('plugin.move', { name: nameOf(plugin) })}
                   onKeyDown={(event) => onKeyDown(event, index)}
                   onPointerDown={(event) => onPointerDown(event, index)}
                 >
@@ -145,6 +142,8 @@ export function PluginList({ plugins, status, onReview }: Props) {
     </>
   );
 }
+
+const nameOf = ({ manifest }: InstalledPlugin) => localizeManifest(manifest).name;
 
 /** Plugins that were added in the meantime go last. */
 const byPlaceIn = (ids: string[]) => (a: InstalledPlugin, b: InstalledPlugin) => {

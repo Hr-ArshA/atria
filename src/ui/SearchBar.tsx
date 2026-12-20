@@ -1,6 +1,7 @@
 import type { Ref } from 'preact';
 import { useState } from 'preact/hooks';
 import { ENGINES } from '../core/engines.ts';
+import { t } from '../core/i18n.ts';
 import { submitSearch } from '../core/navigate.ts';
 import type { Settings } from '../core/settings.ts';
 import { ArrowIcon } from './icons.tsx';
@@ -23,14 +24,12 @@ export function SearchBar({ inputRef, search }: Props) {
       await submitSearch(value, search, newTab);
     } catch (cause) {
       console.error(cause);
-      setError('The search could not be opened. Try another search engine in Settings.');
+      setError(t('search.failed'));
     }
   };
 
-  const named = search && search.engine !== 'browser' && search.engine !== 'custom';
-  const placeholder = named
-    ? `Search ${ENGINES[search.engine].name} or enter an address`
-    : 'Search or enter an address';
+  const engine = search && ENGINES[search.engine].name;
+  const placeholder = engine ? t('search.placeholderNamed', { engine }) : t('search.placeholder');
 
   return (
     <form
@@ -46,7 +45,8 @@ export function SearchBar({ inputRef, search }: Props) {
         class="search-input"
         type="text"
         name="text"
-        dir="auto"
+        // An empty field with "auto" would always start on the left.
+        dir={text ? 'auto' : undefined}
         value={text}
         placeholder={placeholder}
         aria-label={placeholder}
@@ -65,7 +65,12 @@ export function SearchBar({ inputRef, search }: Props) {
         }}
       />
       {/* Hidden, never disabled: a disabled button would also stop Enter from working. */}
-      <button type="submit" class="search-submit" aria-label="Go" data-empty={!text.trim()}>
+      <button
+        type="submit"
+        class="search-submit"
+        aria-label={t('search.go')}
+        data-empty={!text.trim()}
+      >
         <ArrowIcon />
       </button>
       {error && (

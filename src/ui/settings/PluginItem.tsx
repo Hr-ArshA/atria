@@ -1,8 +1,14 @@
 import type { ComponentChildren, CSSProperties } from 'preact';
 import { useEffect, useState } from 'preact/hooks';
+import { t } from '../../core/i18n.ts';
 import { KEYS, read } from '../../core/storage.ts';
-import type { Placement, SettingField, SettingValues } from '../../plugin-api/types.ts';
-import { isValidValue, resolveConfig } from '../../plugins/manifest.ts';
+import {
+  PLACEMENTS,
+  type PluginManifest,
+  type SettingField,
+  type SettingValues,
+} from '../../plugin-api/types.ts';
+import { isValidValue, localizeManifest, resolveConfig } from '../../plugins/manifest.ts';
 import {
   load,
   setConfigValue,
@@ -15,15 +21,6 @@ import { placementOf, type PluginStatus } from '../../plugins/runtime.ts';
 import type { PluginPackage } from '../../plugins/sources.ts';
 import { Select, Toggle } from './fields.tsx';
 
-const PLACEMENT_OPTIONS: { value: Placement; label: string }[] = [
-  { value: 'above-search', label: 'Above search' },
-  { value: 'below-search', label: 'Below search' },
-  { value: 'top-left', label: 'Top left' },
-  { value: 'top-right', label: 'Top right' },
-  { value: 'bottom-left', label: 'Bottom left' },
-  { value: 'bottom-right', label: 'Bottom right' },
-];
-
 export function PluginIcon({ name, icon }: { name: string; icon: string | undefined }) {
   return (
     <span class="plugin-icon" aria-hidden="true">
@@ -31,6 +28,9 @@ export function PluginIcon({ name, icon }: { name: string; icon: string | undefi
     </span>
   );
 }
+
+export const versionOf = ({ version, author }: PluginManifest) =>
+  author ? t('plugin.versionBy', { version, author }) : t('plugin.version', { version });
 
 interface Props {
   plugin: InstalledPlugin;
@@ -42,7 +42,9 @@ interface Props {
 }
 
 export function PluginItem({ plugin, status, onReview, handle, style, dragged }: Props) {
-  const { id, manifest, icon, enabled } = plugin;
+  const { id, icon, enabled } = plugin;
+  const manifest = localizeManifest(plugin.manifest);
+  const { name } = manifest;
   return (
     <li class="plugin" style={style} data-dragged={dragged ? '' : undefined}>
       <div class="plugin-summary">
@@ -56,45 +58,44 @@ export function PluginItem({ plugin, status, onReview, handle, style, dragged }:
           type="checkbox"
           role="switch"
           class="switch"
-          aria-label={`Turn on ${manifest.name}`}
+          aria-label={t('plugin.turnOn', { name })}
           checked={enabled}
           onChange={(event) => void setEnabled(id, event.currentTarget.checked)}
         />
       </div>
       {status?.state === 'failed' && (
-        <p class="error">
-          {manifest.name} stopped: {status.message}
-        </p>
+        <p class="error">{t('plugin.stopped', { name, reason: status.message })}</p>
       )}
       {status?.state === 'needs-approval' && (
         <div class="notice">
-          <p>This plugin asks for access you have not allowed yet.</p>
+          <p>{t('plugin.needsApproval')}</p>
           <button
             type="button"
             class="button"
             onClick={() => void load(plugin).then(onReview, console.error)}
           >
-            Review
+            {t('plugin.review')}
           </button>
         </div>
       )}
       <details class="disclosure">
-        <summary aria-label={`Options for ${manifest.name}`}>Options</summary>
+        <summary aria-label={t('plugin.optionsNamed', { name })}>{t('plugin.options')}</summary>
         {manifest.widget && (
           <Select
-            label="Position"
+            label={t('place')}
             value={placementOf(plugin)}
-            options={PLACEMENT_OPTIONS}
+            options={PLACEMENTS.map((value) => ({ value, label: t(`place.${value}`) }))}
             onChange={(placement) => void setPlacement(id, placement)}
           />
         )}
-        <PluginConfig id={id} fields={manifest.settings} />
+        <PluginConfig id={id} fields={manifest.settings} source={plugin.manifest} />
         <p class="hint">
-          Version {manifest.version}
-          {manifest.author && ` by ${manifest.author}`}
-          {plugin.source.type === 'development' && `, loaded from ${plugin.source.url}`}
+          {versionOf(manifest)}
+          {plugin.source.type === 'development' && (
+            <small>{t('plugin.loadedFrom', { address: plugin.source.url })}</small>
+          )}
         </p>
-        <RemoveButton name={manifest.name} onRemove={() => void uninstall(id)} />
+        <RemoveButton name={name} onRemove={() => void uninstall(id)} />
       </details>
     </li>
   );
@@ -106,27 +107,30 @@ function RemoveButton({ name, onRemove }: { name: string; onRemove: () => void }
   if (!asking) {
     return (
       <button type="button" class="text-button" onClick={() => setAsking(true)}>
-        Remove {name}
+        {t('plugin.remove', { name })}
       </button>
     );
   }
   return (
     <div class="actions">
       <button type="button" class="button button-danger" onClick={onRemove}>
-        Remove and delete its data
+        {t('plugin.removeConfirm')}
       </button>
       <button type="button" class="text-button" onClick={() => setAsking(false)}>
-        Keep
+        {t('plugin.keep')}
       </button>
     </div>
   );
 }
 
-function PluginConfig({ id, fields }: { id: string; fields: SettingField[] }) {
+function PluginConfig(props: { id: string; fields: SettingField[]; source: PluginManifest }) {
+  const { id, fields, source } = props;
   const [values, setValues] = useState<SettingValues | null>(null);
   useEffect(() => {
-    void read(KEYS.pluginConfig(id)).then((stored) => setValues(resolveConfig(fields, stored)));
-  }, [id, fields]);
+    void read(KEYS.pluginConfig(id)).then((stored) =>
+      setValues(resolveConfig(source.settings, stored)),
+    );
+  }, [id, source]);
   if (!values) return null;
 
   return fields.map((field) => {
