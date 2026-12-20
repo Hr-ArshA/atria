@@ -1,3 +1,4 @@
+import type { ComponentChildren, CSSProperties } from 'preact';
 import { useEffect, useState } from 'preact/hooks';
 import { KEYS, read } from '../../core/storage.ts';
 import type { Placement, SettingField, SettingValues } from '../../plugin-api/types.ts';
@@ -35,13 +36,17 @@ interface Props {
   plugin: InstalledPlugin;
   status: PluginStatus | undefined;
   onReview: (pkg: PluginPackage) => void;
+  handle: ComponentChildren;
+  style: CSSProperties | undefined;
+  dragged: boolean;
 }
 
-export function PluginItem({ plugin, status, onReview }: Props) {
+export function PluginItem({ plugin, status, onReview, handle, style, dragged }: Props) {
   const { id, manifest, icon, enabled } = plugin;
   return (
-    <li class="plugin">
+    <li class="plugin" style={style} data-dragged={dragged ? '' : undefined}>
       <div class="plugin-summary">
+        {handle}
         <PluginIcon name={manifest.name} icon={icon} />
         <div>
           <strong>{manifest.name}</strong>

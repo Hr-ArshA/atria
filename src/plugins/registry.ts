@@ -65,6 +65,14 @@ export const setEnabled = (id: string, enabled: boolean) => patch(id, { enabled 
 
 export const setPlacement = (id: string, placement: Placement) => patch(id, { placement });
 
+/** Changes a plugin's place in the list, which is also the order of the widgets. */
+export const move = (id: string, index: number) =>
+  updateList((plugins) => {
+    const plugin = plugins.find((each) => each.id === id);
+    if (!plugin) return plugins;
+    return plugins.filter((each) => each !== plugin).toSpliced(index, 0, plugin);
+  });
+
 /** Removes the plugin together with everything it stored. */
 export async function uninstall(id: string): Promise<void> {
   let removed: InstalledPlugin | undefined;

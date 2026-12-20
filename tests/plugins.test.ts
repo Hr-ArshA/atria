@@ -7,6 +7,7 @@ import {
   install,
   listInstalled,
   load,
+  move,
   setConfigValue,
   setEnabled,
   setPlacement,
@@ -53,6 +54,18 @@ test('replacing a plugin keeps its settings, data and placement', async () => {
   assert.deepEqual(stored.get('plugin-config:a'), { size: 3 });
   assert.equal(await handleRequest(caller('a'), 'storage.get', ['note']), 'hi');
   assert.equal((await load(plugin)).code, 'new code');
+});
+
+test('the order can be changed and survives an update', async () => {
+  const ids = async () => (await listInstalled()).map(({ id }) => id).join('');
+  for (const id of ['a', 'b', 'c']) await install(pkg(id), FOLDER);
+  await move('c', 0);
+  assert.equal(await ids(), 'cab');
+  await move('c', 1);
+  assert.equal(await ids(), 'acb');
+  await install(pkg('c', { version: '2.0.0' }), FOLDER);
+  await move('gone', 0);
+  assert.equal(await ids(), 'acb');
 });
 
 test('removing a plugin deletes everything of its own and nothing else', async () => {

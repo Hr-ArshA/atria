@@ -351,6 +351,73 @@ test('small windows use one column', async () => {
   await page.close();
 });
 
+test('widgets are reordered by dragging and with the keyboard', async () => {
+  const page = await openTab();
+  await page.evaluate(() => chrome.storage.local.clear());
+  await openSettings(page, 'Plugins');
+  for (const name of ['Clock', 'Bookmarks', 'Quick Notes']) await addBundled(page, name);
+  const names = () => page.locator('.plugin-list').first().locator('strong').allInnerTexts();
+  const handle = (name: string) => page.getByRole('button', { name: `Move ${name}`, exact: true });
+  const top = async (id: string) =>
+    (await page.locator(`iframe[data-plugin=${id}].is-visible`).boundingBox())!.y;
+  await page.getByLabel('Options for Quick Notes').click();
+  const notes = page.getByRole('listitem').filter({ hasText: 'Quick Notes' });
+  await notes.getByLabel('Position').selectOption('above-search');
+  await page.getByLabel('Options for Quick Notes').click();
+  await page.locator('[data-slot=above-search] [data-plugin=quick-notes].is-visible').waitFor();
+  assert.ok((await top('clock')) < (await top('quick-notes')));
+  // A reloaded frame would lose this.
+  await page.evaluate(() => {
+    for (const frame of document.querySelectorAll('iframe')) {
+      frame.addEventListener('load', () => (document.body.dataset.reloaded = ''));
+    }
+  });
+
+  // Open options make the items differ in height.
+  await page.getByLabel('Options for Bookmarks').click();
+  const from = (await handle('Quick Notes').boundingBox())!;
+  const to = (await handle('Clock').boundingBox())!;
+  await page.mouse.move(from.x + 10, from.y + 20);
+  await page.mouse.down();
+  await page.mouse.move(to.x + 10, to.y + 60, { steps: 8 });
+  await page.mouse.move(to.x + 10, to.y + 5, { steps: 8 });
+  await page.waitForTimeout(200);
+  await shoot(page, '12-dragging');
+  assert.deepEqual(await names(), ['Clock', 'Bookmarks', 'Quick Notes'], 'saved only when dropped');
+  await page.mouse.up();
+  await page.waitForFunction(async () => {
+    const { plugins } = await chrome.storage.local.get<{ plugins: { id: string }[] }>('plugins');
+    return plugins.map(({ id }) => id).join() === 'quick-notes,clock,bookmarks';
+  });
+  assert.deepEqual(await names(), ['Quick Notes', 'Clock', 'Bookmarks']);
+  await page.waitForFunction(
+    () => document.querySelector<HTMLElement>('[data-plugin=clock]')!.style.order === '1',
+  );
+  assert.ok((await top('quick-notes')) < (await top('clock')));
+
+  await handle('Quick Notes').focus();
+  for (let press = 0; press < 3; press++) await page.keyboard.press('ArrowDown');
+  await page.getByText('Quick Notes is now 3 of 3.').waitFor();
+  assert.deepEqual(await names(), ['Clock', 'Bookmarks', 'Quick Notes']);
+  await page.keyboard.press('ArrowUp');
+  await page.getByText('Quick Notes is now 2 of 3.').waitFor();
+  await page.waitForTimeout(300);
+  assert.deepEqual(await names(), ['Clock', 'Quick Notes', 'Bookmarks']);
+  assert.equal(await page.evaluate(() => document.body.dataset.reloaded), undefined);
+  await shoot(page, '13-reordered');
+  await page.close();
+
+  const fresh = await openTab();
+  await openSettings(fresh, 'Plugins');
+  await fresh.getByRole('switch', { name: 'Turn on Clock' }).waitFor();
+  assert.deepEqual(await fresh.locator('.plugin-list').first().locator('strong').allInnerTexts(), [
+    'Clock',
+    'Quick Notes',
+    'Bookmarks',
+  ]);
+  await fresh.close();
+});
+
 test('a backup brings everything back', async () => {
   const page = await openTab();
   await page.evaluate(() => chrome.storage.local.clear());

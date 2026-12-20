@@ -12,7 +12,8 @@ import {
   type PluginSource,
 } from '../../plugins/sources.ts';
 import { Section } from './fields.tsx';
-import { PluginIcon, PluginItem } from './PluginItem.tsx';
+import { PluginIcon } from './PluginItem.tsx';
+import { PluginList } from './PluginList.tsx';
 import { PluginReview } from './PluginReview.tsx';
 
 export interface Candidate {
@@ -70,16 +71,11 @@ export function PluginsTab({ plugins, status }: Props) {
     <>
       <Section title="Installed">
         {plugins.length ? (
-          <ul class="plugin-list">
-            {plugins.map((plugin) => (
-              <PluginItem
-                key={plugin.id}
-                plugin={plugin}
-                status={status[plugin.id]}
-                onReview={(pkg) => setCandidate({ pkg, source: plugin.source })}
-              />
-            ))}
-          </ul>
+          <PluginList
+            plugins={plugins}
+            status={status}
+            onReview={({ source }, pkg) => setCandidate({ pkg, source })}
+          />
         ) : (
           <p class="hint">No plugins yet. Add one below to put it on your page.</p>
         )}

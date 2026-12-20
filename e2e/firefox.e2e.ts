@@ -68,6 +68,28 @@ const frame = (id: string) => `iframe[data-plugin="${id}"].is-visible`;
 const stored = (firefox: Firefox, key: string) =>
   firefox.run<any>('return (await chrome.storage.local.get(args[0]))[args[0]] ?? null;', key);
 
+async function dragFirstDown(firefox: Firefox): Promise<void> {
+  const id = await firefox.find('.drag-handle');
+  const origin = { 'element-6066-11e4-a52e-4f735466cecf': id };
+  const move = (y: number) => ({ type: 'pointerMove', origin, x: 0, y, duration: 100 });
+  await firefox.send('WebDriver:PerformActions', {
+    actions: [
+      {
+        type: 'pointer',
+        id: 'mouse',
+        parameters: { pointerType: 'mouse' },
+        actions: [
+          move(0),
+          { type: 'pointerDown', button: 0 },
+          move(60),
+          move(140),
+          { type: 'pointerUp', button: 0 },
+        ],
+      },
+    ],
+  });
+}
+
 for (const edition of ['firefox', 'firefox-store']) {
   test(`${edition}: the page opens addresses and its plugins run`, () =>
     withAtria(edition, async (firefox) => {
@@ -77,6 +99,14 @@ for (const edition of ['firefox', 'firefox-store']) {
         await firefox.click(`Add ${name}`);
         await firefox.click('Add plugin');
       }
+      await dragFirstDown(firefox);
+      await retry(async () => {
+        const plugins: { id: string }[] = await stored(firefox, 'plugins');
+        assert.deepEqual(
+          plugins.map(({ id }) => id),
+          ['quick-notes', 'clock'],
+        );
+      });
       await firefox.click('Close settings');
 
       await firefox.inFrame(frame('clock'), () =>

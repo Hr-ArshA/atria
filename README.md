@@ -18,6 +18,7 @@ its sky changes with the time of day.
 - **Light, dark or system theme.** Text stays readable on whatever background you pick.
 - **Plugins.** Clock, Bookmarks and Quick Notes are included but not installed. You can add your
   own from a folder.
+- **Order.** Drag plugins in the settings to change the order of their widgets.
 - **Backup.** Save your settings, background image, plugins and their data to one file, and restore it
   in any browser that runs Atria.
 - **Private.** No account, no server, no tracking. Everything stays in your browser. See the
