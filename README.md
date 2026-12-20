@@ -47,6 +47,9 @@ unpacked** and select `dist/chromium`.
 **Firefox 154 or later:** open `about:debugging#/runtime/this-firefox`, choose **Load Temporary
 Add-on** and select `dist/firefox/manifest.json`. Firefox removes temporary add-ons when it closes.
 
+Chrome, Chromium and Brave show a footer with the extension's name on new tab pages. To hide it,
+right-click it and choose **Hide footer on new tab page**.
+
 `npm run build:store` builds the edition for the extension stores. Because of their rules, it runs only
 the included plugins and always searches with your browser's default engine.
 
