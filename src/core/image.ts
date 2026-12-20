@@ -36,15 +36,23 @@ export const loadImage = (id: string): Promise<Blob | undefined> =>
 export async function saveImage(file: Blob): Promise<{ id: string; luminance: number }> {
   const { blob, luminance } = await prepareImage(file);
   const id = crypto.randomUUID();
-  await withStore('readwrite', (store) => {
-    store.clear();
-    return store.put(blob, id);
-  });
+  await replaceImages({ id, blob });
   return { id, luminance };
 }
 
+export const putImage = (id: string, blob: Blob) =>
+  withStore('readwrite', (store) => store.put(blob, id));
+
+/** Leaves this image as the only one, or none. */
+export async function replaceImages(image: { id: string; blob: Blob } | null): Promise<void> {
+  await withStore('readwrite', (store) => {
+    const cleared = store.clear();
+    return image ? (store.put(image.blob, image.id) as IDBRequest) : cleared;
+  });
+}
+
 /** Shrinks oversized photos, which would slow down every new tab, and measures brightness. */
-async function prepareImage(file: Blob): Promise<{ blob: Blob; luminance: number }> {
+export async function prepareImage(file: Blob): Promise<{ blob: Blob; luminance: number }> {
   let bitmap: ImageBitmap;
   try {
     bitmap = await createImageBitmap(file);

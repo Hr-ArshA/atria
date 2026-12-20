@@ -19,6 +19,7 @@ of a release, never the other ones: see [edition.d.ts](../src/edition.d.ts) for 
 > • Your background. An open sky that changes with the time of day, a color, or your own image.
 > • Light, dark or system theme. Text stays readable on whatever background you pick.
 > • Only the plugins you want. Clock, Bookmarks and Quick Notes are included, and none is turned on until you add it.
+> • Backup. Save your settings, image, plugins and notes to one file, and restore it whenever you need.
 > • Private. No account, no server, no tracking. Your settings, notes and image stay in your browser.
 >
 > Atria asks for access to your bookmarks only if you add the Bookmarks plugin, and gives it back when you remove the plugin.

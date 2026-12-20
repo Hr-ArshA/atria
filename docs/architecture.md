@@ -55,6 +55,16 @@ Updating a plugin replaces its code and manifest only. Settings are checked when
 field falls back to its default without affecting the rest. Writes that depend on the current value
 hold a Web Lock, so several open tabs do not overwrite each other.
 
+## Backup
+
+`src/backup.ts` writes one JSON file with all of the above except the cached look. The code of plugins
+that did not come with Atria is included, because they could not be restored without it. Permissions
+are not: the file is untrusted, so restored plugins that need any wait until the user agrees again.
+
+A file is checked completely before anything changes. Restoring stops all plugins first, so that a late
+save cannot land on restored data, and puts the old setup back if the new one does not fit. The store
+edition leaves out plugins from other places and names them.
+
 ## Security
 
 Plugins are treated as hostile. The layers are:

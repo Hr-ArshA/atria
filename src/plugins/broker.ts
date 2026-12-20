@@ -16,7 +16,7 @@ type Method = (caller: Caller, params: unknown[]) => Promise<unknown>;
 
 export const STORAGE_LIMIT = 1024 * 1024;
 const RESPONSE_LIMIT = 5 * 1024 * 1024;
-const STORAGE_KEY = /^[A-Za-z0-9][\w.:-]{0,127}$/;
+export const STORAGE_KEY = /^[A-Za-z0-9][\w.:-]{0,127}$/;
 
 const METHODS = new Map<string, { permission?: Permission; run: Method }>([
   ['storage.get', { run: storageGet }],

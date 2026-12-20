@@ -10,7 +10,7 @@ export type PluginStatus =
   { state: 'running' } | { state: 'needs-approval' } | { state: 'failed'; message: string };
 
 const START_TIMEOUT = 5000;
-const STOP_TIMEOUT = 500;
+export const STOP_TIMEOUT = 500;
 const MAX_HEIGHT = 480;
 
 interface Running {

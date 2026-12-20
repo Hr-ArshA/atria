@@ -76,6 +76,11 @@ export async function uninstall(id: string): Promise<void> {
   if (removed) await releaseBrowserPermissions(accessOf(removed), plugins.map(accessOf));
 }
 
+/** Gives back the browser access of plugins that are all gone from the list. */
+export async function releaseAll(removed: InstalledPlugin[]): Promise<void> {
+  for (const plugin of removed) await releaseBrowserPermissions(accessOf(plugin), []);
+}
+
 /** Browser access the plugin relies on, including the server a development plugin loads from. */
 const accessOf = ({ granted, source }: InstalledPlugin): Grant =>
   source.type === 'development'

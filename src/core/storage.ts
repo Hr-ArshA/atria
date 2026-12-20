@@ -32,6 +32,25 @@ export function update<T>(key: string, change: (current: unknown) => T): Promise
   });
 }
 
+/** Makes these the only stored values. Puts the old ones back if they do not fit. */
+export function replaceAll(values: Record<string, unknown>): Promise<void> {
+  const { local } = chrome.storage;
+  return navigator.locks.request(`atria:${KEYS.settings}`, () =>
+    navigator.locks.request(`atria:${KEYS.plugins}`, async () => {
+      const before: Record<string, unknown> = await local.get(null);
+      // First, because the old and the new values together may be more than the browser allows.
+      await local.remove(Object.keys(before).filter((key) => !(key in values)));
+      try {
+        await local.set(values);
+      } catch (error) {
+        await local.remove(Object.keys(values).filter((key) => !(key in before)));
+        await local.set(before);
+        throw error;
+      }
+    }),
+  );
+}
+
 type Change = { oldValue?: unknown; newValue?: unknown };
 
 export function onStorageChange(listener: (key: string, change: Change) => void): () => void {

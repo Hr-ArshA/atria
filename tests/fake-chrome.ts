@@ -5,8 +5,14 @@ export const removedPermissions: unknown[] = [];
 const fake = {
   storage: {
     local: {
-      get: async (key: string) =>
-        stored.has(key) ? { [key]: structuredClone(stored.get(key)) } : {},
+      get: async (key: string | null) =>
+        structuredClone(
+          key === null
+            ? Object.fromEntries(stored)
+            : stored.has(key)
+              ? { [key]: stored.get(key) }
+              : {},
+        ),
       set: async (items: object) => {
         for (const [key, value] of Object.entries(items)) stored.set(key, structuredClone(value));
       },

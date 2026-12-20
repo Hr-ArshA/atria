@@ -5,10 +5,11 @@ import type { PluginStatus } from '../../plugins/runtime.ts';
 import type { ChangeSettings } from '../hooks.ts';
 import { CloseIcon } from '../icons.tsx';
 import { AppearanceTab } from './AppearanceTab.tsx';
+import { BackupTab } from './BackupTab.tsx';
 import { PluginsTab } from './PluginsTab.tsx';
 import { SearchTab } from './SearchTab.tsx';
 
-const TABS = ['Appearance', 'Search', 'Plugins'] as const;
+const TABS = ['Appearance', 'Search', 'Plugins', 'Backup'] as const;
 
 interface Props {
   settings: Settings;
@@ -60,6 +61,7 @@ export function SettingsPanel({ settings, onChange, plugins, pluginStatus, onClo
         {tab === 'Appearance' && <AppearanceTab settings={settings} onChange={onChange} />}
         {tab === 'Search' && <SearchTab search={settings.search} onChange={onChange} />}
         {tab === 'Plugins' && <PluginsTab plugins={plugins} status={pluginStatus} />}
+        {tab === 'Backup' && <BackupTab />}
       </div>
     </dialog>
   );

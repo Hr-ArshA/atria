@@ -63,7 +63,7 @@ export function PluginItem({ plugin, status, onReview }: Props) {
       )}
       {status?.state === 'needs-approval' && (
         <div class="notice">
-          <p>This version asks for more access.</p>
+          <p>This plugin asks for access you have not allowed yet.</p>
           <button
             type="button"
             class="button"

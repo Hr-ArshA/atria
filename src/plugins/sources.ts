@@ -20,7 +20,7 @@ export type FileReader = (path: string) => Promise<Blob | null>;
 
 export class PackageError extends Error {}
 
-const LIMITS = { manifest: 64 * 1024, code: 1024 * 1024, icon: 64 * 1024 };
+export const LIMITS = { manifest: 64 * 1024, code: 1024 * 1024, icon: 64 * 1024 };
 const ICON_TYPES: Record<string, string> = {
   svg: 'image/svg+xml',
   png: 'image/png',
@@ -99,6 +99,11 @@ export function parseDevelopmentUrl(input: string): string | null {
   return url.href;
 }
 
-export async function listBundledIds(): Promise<string[]> {
+async function listBundledIds(): Promise<string[]> {
   return (await fetch(chrome.runtime.getURL('plugins/index.json'))).json();
+}
+
+/** All plugins that come with Atria. */
+export async function readBundled(): Promise<PluginPackage[]> {
+  return Promise.all((await listBundledIds()).map((id) => readPackage(bundledReader(id))));
 }

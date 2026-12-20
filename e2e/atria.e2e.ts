@@ -320,7 +320,7 @@ test('a development plugin reloads with every tab and cannot widen its own acces
   developed['/dev/plugin.json'] = JSON.stringify({ ...manifest, permissions: ['bookmarks'] });
   const wider = await openTab();
   await openSettings(wider, 'Plugins');
-  await wider.getByText('This version asks for more access.').waitFor();
+  await wider.getByText('This plugin asks for access you have not allowed yet.').waitFor();
   assert.equal(await wider.locator('iframe[data-plugin=dev]').count(), 0);
   await wider.getByRole('button', { name: 'Review' }).click();
   await wider.getByText('Read your bookmarks').waitFor();
@@ -348,6 +348,83 @@ test('small windows use one column', async () => {
     () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
   );
   assert.equal(overflow, 0);
+  await page.close();
+});
+
+test('a backup brings everything back', async () => {
+  const page = await openTab();
+  await page.evaluate(() => chrome.storage.local.clear());
+  await openSettings(page, 'Appearance');
+  await page.getByRole('radio', { name: 'Dark', exact: true }).check();
+  await page.getByRole('radio', { name: 'Image', exact: true }).check();
+  await page.locator('input[type=file]').setInputFiles('docs/screenshot.png');
+  await page.waitForSelector('.background-image');
+  await page.getByRole('button', { name: 'Plugins', exact: true }).click();
+  for (const name of ['Bookmarks', 'Quick Notes']) await addBundled(page, name);
+  await addFolder(page, 'saver');
+  await page.getByRole('switch', { name: 'Turn on Saver' }).waitFor();
+  await closeSettings(page);
+  const note = page.frameLocator('iframe[data-plugin=quick-notes]').getByRole('textbox');
+  await note.fill('Keep me');
+  await page.waitForFunction(async () =>
+    JSON.stringify(await chrome.storage.local.get('plugin-data:quick-notes')).includes('Keep me'),
+  );
+
+  await openSettings(page, 'Backup');
+  const downloading = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Download backup' }).click();
+  const download = await downloading;
+  assert.match(download.suggestedFilename(), /^atria-backup-\d{4}-\d\d-\d\d\.json$/);
+  const file = join(profile, 'backup.json');
+  await download.saveAs(file);
+
+  // Change everything the backup covers. The note is still unsaved when the restore begins.
+  await page.getByRole('button', { name: 'Appearance', exact: true }).click();
+  await page.getByRole('radio', { name: 'Light', exact: true }).check();
+  await page.getByRole('radio', { name: 'Open sky', exact: true }).check();
+  await page.getByRole('button', { name: 'Plugins', exact: true }).click();
+  await page.getByLabel('Options for Saver').click();
+  await page.getByRole('button', { name: 'Remove Saver' }).click();
+  await page.getByRole('button', { name: 'Remove and delete its data' }).click();
+  await addBundled(page, 'Clock');
+
+  await page.getByRole('button', { name: 'Backup', exact: true }).click();
+  const picker = page.locator('input[type=file]');
+  await picker.setInputFiles({
+    name: 'other.json',
+    mimeType: 'application/json',
+    buffer: Buffer.from('{}'),
+  });
+  await page.getByText('This file is not an Atria backup.').waitFor();
+  await shoot(page, '09-backup');
+  await picker.setInputFiles(file);
+  await page.getByText('Atria has not checked Saver.').waitFor();
+  await shoot(page, '10-restore');
+  await note.evaluate((field: HTMLTextAreaElement) => {
+    field.value = 'Too late';
+    field.dispatchEvent(new Event('input'));
+  });
+  await page.getByRole('button', { name: 'Replace everything' }).click();
+  await page.getByText('Your backup is restored.').waitFor();
+  await page.getByText('allow what Bookmarks asked for').waitFor();
+  await shoot(page, '11-restored');
+
+  assert.equal(await page.locator('html').getAttribute('data-scheme'), 'dark');
+  await page.waitForSelector('.background-image');
+  await page.frameLocator('iframe[data-plugin=saver]').getByText('Started 2 times').waitFor();
+  assert.equal(await note.inputValue(), 'Keep me');
+  assert.equal(await page.locator('iframe[data-plugin=clock]').count(), 0);
+  // Its permission is not part of the backup.
+  assert.equal(await page.locator('iframe[data-plugin=bookmarks]').count(), 0);
+  await page.getByRole('button', { name: 'Plugins', exact: true }).click();
+  await page.getByRole('button', { name: 'Review' }).click();
+  await page.getByRole('button', { name: 'Replace plugin' }).click();
+  await page.locator('iframe[data-plugin=bookmarks]').waitFor();
+
+  const fresh = await openTab();
+  await fresh.waitForSelector('.background-image');
+  await fresh.evaluate(() => chrome.storage.local.clear());
+  await fresh.close();
   await page.close();
 });
 

@@ -3,10 +3,9 @@ import { requestDevelopmentAccess } from '../../plugins/permissions.ts';
 import type { InstalledPlugin } from '../../plugins/registry.ts';
 import type { PluginStatus } from '../../plugins/runtime.ts';
 import {
-  bundledReader,
   folderReader,
-  listBundledIds,
   parseDevelopmentUrl,
+  readBundled,
   readPackage,
   urlReader,
   type PluginPackage,
@@ -137,9 +136,7 @@ export function PluginsTab({ plugins, status }: Props) {
 function useBundledPlugins(): PluginPackage[] {
   const [packages, setPackages] = useState<PluginPackage[]>([]);
   useEffect(() => {
-    listBundledIds()
-      .then((ids) => Promise.all(ids.map((id) => readPackage(bundledReader(id)))))
-      .then(setPackages, (error: unknown) => console.error(error));
+    readBundled().then(setPackages, (error: unknown) => console.error(error));
   }, []);
   return packages;
 }

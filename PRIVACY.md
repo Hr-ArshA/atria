@@ -13,6 +13,8 @@ analytics and no advertising. Its developer receives no data from it.
 This is kept in the extension's own storage on your device. Removing a plugin deletes what it saved.
 Removing Atria deletes everything.
 
+You can save all of this to a backup file. It goes only where you save it, and it is not encrypted.
+
 ## Bookmarks
 
 Atria can read your bookmarks only if you add the Bookmarks plugin and accept the browser's question.
