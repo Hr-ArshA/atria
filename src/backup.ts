@@ -1,5 +1,5 @@
 import { t } from './core/i18n.ts';
-import { loadImage, prepareImage, putImage, replaceImages } from './core/image.ts';
+import { loadImage, prepareImage, putImage, removeImage, replaceImages } from './core/image.ts';
 import { normalizeSettings, type Settings } from './core/settings.ts';
 import { KEYS, read, replaceAll, update, write } from './core/storage.ts';
 import { PLACEMENTS, type Placement, type PluginManifest } from './plugin-api/types.ts';
@@ -51,25 +51,27 @@ export async function createBackup(): Promise<Blob> {
   const settings = normalizeSettings(await read(KEYS.settings));
   const { imageId } = settings.background;
   const image = imageId ? await loadImage(imageId) : undefined;
-  const plugins = await Promise.all(
-    (await listInstalled()).map(
-      async ({ id, source, manifest, icon, enabled, placement, position }) => ({
-        id,
-        bundled: source.type === 'bundled',
-        enabled,
-        placement,
-        position,
-        config: await read(KEYS.pluginConfig(id)),
-        data: await read(KEYS.pluginData(id)),
-        // A plugin under development comes back as a copy of the code that ran last.
-        ...(source.type !== 'bundled' && {
-          manifest,
-          icon,
-          code: await read(KEYS.pluginCode(id)),
+  const plugins = (
+    await Promise.all(
+      (await listInstalled()).map(
+        async ({ id, source, manifest, icon, enabled, placement, position }) => ({
+          id,
+          bundled: source.type === 'bundled',
+          enabled,
+          placement,
+          position,
+          config: await read(KEYS.pluginConfig(id)),
+          data: await read(KEYS.pluginData(id)),
+          // A plugin under development comes back as a copy of the code that ran last.
+          ...(source.type !== 'bundled' && {
+            manifest,
+            icon,
+            code: await read(KEYS.pluginCode(id)),
+          }),
         }),
-      }),
-    ),
-  );
+      ),
+    )
+  ).filter((plugin) => plugin.bundled || typeof plugin.code === 'string');
   const content = {
     format: FORMAT,
     version: VERSION,
@@ -214,11 +216,23 @@ export async function restoreBackup({ settings, image, plugins }: Backup): Promi
     if (prepared && imageId) await putImage(imageId, prepared.blob);
     await replaceAll(values);
   } catch (error) {
-    await write(KEYS.plugins, previous);
+    try {
+      await write(KEYS.plugins, previous);
+    } finally {
+      if (imageId) {
+        await removeImage(imageId).catch((cleanupError: unknown) =>
+          console.warn('The new background image could not be removed.', cleanupError),
+        );
+      }
+    }
     throw error;
   }
-  await replaceImages(prepared && imageId ? { id: imageId, blob: prepared.blob } : null);
-  // Everything is in place by now, so this must not look like a failed restore.
+  // Everything is in place by now, so cleanup failures must not look like a failed restore.
+  try {
+    await replaceImages(prepared && imageId ? { id: imageId, blob: prepared.blob } : null);
+  } catch (error) {
+    console.warn('The old background images could not be cleaned up.', error);
+  }
   await releaseAll(previous).catch((error: unknown) => console.warn(error));
 }
 
