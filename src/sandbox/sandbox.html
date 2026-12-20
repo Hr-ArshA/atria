@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <!--
+      The same limits as content_security_policy.sandbox in the extension manifest. They are
+      repeated here because Firefox 162 skips the manifest's policy when the iframe also has a
+      sandbox attribute, and the attribute is what keeps the origin opaque in every browser.
+      Keep this first: it only covers what comes after it.
+    -->
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src data: blob:; font-src data:; media-src data: blob:; connect-src 'none'; frame-src 'none'; form-action 'none'; base-uri 'none'"
+    />
+    <title>Plugin</title>
+    <link rel="stylesheet" href="sandbox.css" />
+    <script src="sandbox.js"></script>
+  </head>
+  <body>
+    <div id="root"></div>
+  </body>
+</html>

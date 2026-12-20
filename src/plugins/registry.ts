@@ -1,0 +1,126 @@
+import { sameJson } from '../core/json.ts';
+import { KEYS, read, remove, update, write } from '../core/storage.ts';
+import type { Placement, PluginManifest, SettingValue } from '../plugin-api/types.ts';
+import { grantFor, isCovered, releaseBrowserPermissions, type Grant } from './permissions.ts';
+import {
+  bundledReader,
+  readPackage,
+  urlReader,
+  type PluginPackage,
+  type PluginSource,
+} from './sources.ts';
+
+/** One installed plugin. Its code, settings and data are stored under their own keys. */
+export interface InstalledPlugin {
+  id: string;
+  source: PluginSource;
+  enabled: boolean;
+  manifest: PluginManifest;
+  icon?: string;
+  granted: Grant;
+  /** Set once the user moves the widget. Otherwise the manifest decides. */
+  placement?: Placement;
+}
+
+const asList = (value: unknown) => (Array.isArray(value) ? (value as InstalledPlugin[]) : []);
+
+export const listInstalled = async () => asList(await read(KEYS.plugins));
+
+const updateList = (change: (plugins: InstalledPlugin[]) => InstalledPlugin[]) =>
+  update(KEYS.plugins, (current) => change(asList(current)));
+
+const patch = (id: string, values: Partial<InstalledPlugin>) =>
+  updateList((plugins) =>
+    plugins.map((plugin) => (plugin.id === id ? { ...plugin, ...values } : plugin)),
+  );
+
+/**
+ * Adds a plugin, or replaces the installed one with the same id. Replacing keeps its settings,
+ * data and placement. Call it only after the user has reviewed the permissions.
+ */
+export async function install(pkg: PluginPackage, source: PluginSource): Promise<void> {
+  const { manifest, icon } = pkg;
+  if (source.type !== 'bundled') await write(KEYS.pluginCode(manifest.id), pkg.code);
+  const granted = grantFor(manifest);
+  let previous: InstalledPlugin | undefined;
+  const plugins = await updateList((current) => {
+    previous = current.find((plugin) => plugin.id === manifest.id);
+    const next: InstalledPlugin = {
+      id: manifest.id,
+      source,
+      enabled: true,
+      manifest,
+      granted,
+      ...(icon && { icon }),
+      ...(previous?.placement && { placement: previous.placement }),
+    };
+    return previous
+      ? current.map((plugin) => (plugin === previous ? next : plugin))
+      : [...current, next];
+  });
+  if (previous) await releaseBrowserPermissions(accessOf(previous), plugins.map(accessOf));
+}
+
+export const setEnabled = (id: string, enabled: boolean) => patch(id, { enabled });
+
+export const setPlacement = (id: string, placement: Placement) => patch(id, { placement });
+
+/** Removes the plugin together with everything it stored. */
+export async function uninstall(id: string): Promise<void> {
+  let removed: InstalledPlugin | undefined;
+  const plugins = await updateList((current) => {
+    removed = current.find((plugin) => plugin.id === id);
+    return current.filter((plugin) => plugin.id !== id);
+  });
+  await remove(KEYS.pluginCode(id), KEYS.pluginConfig(id), KEYS.pluginData(id));
+  if (removed) await releaseBrowserPermissions(accessOf(removed), plugins.map(accessOf));
+}
+
+/** Browser access the plugin relies on, including the server a development plugin loads from. */
+const accessOf = ({ granted, source }: InstalledPlugin): Grant =>
+  source.type === 'development'
+    ? { ...granted, hosts: [...granted.hosts, new URL(source.url).origin] }
+    : granted;
+
+export const setConfigValue = (id: string, key: string, value: SettingValue) =>
+  update(KEYS.pluginConfig(id), (current) => ({
+    ...(current as object | undefined),
+    [key]: value,
+  }));
+
+export interface LoadedPlugin extends PluginPackage {
+  /** False when this version wants more than the user agreed to. It must not run until then. */
+  approved: boolean;
+}
+
+/** Reads the current code and manifest of an installed plugin. */
+export async function load(plugin: InstalledPlugin): Promise<LoadedPlugin> {
+  const pkg = await loadPackage(plugin);
+  if (pkg.manifest.id !== plugin.id) {
+    throw new Error(`The plugin's id changed to ${pkg.manifest.id}. Add it again.`);
+  }
+  // Bundled plugins change with Atria itself and development plugins change at any time.
+  if (!sameJson(pkg.manifest, plugin.manifest) || pkg.icon !== plugin.icon) {
+    await patch(plugin.id, { manifest: pkg.manifest, icon: pkg.icon });
+  }
+  return { ...pkg, approved: isCovered(pkg.manifest, plugin.granted) };
+}
+
+async function loadPackage(plugin: InstalledPlugin): Promise<PluginPackage> {
+  const { id, source, manifest, icon } = plugin;
+  if (source.type === 'bundled') return readPackage(bundledReader(id));
+
+  const stored = await read(KEYS.pluginCode(id));
+  if (source.type === 'development') {
+    try {
+      const pkg = await readPackage(urlReader(source.url));
+      if (pkg.code !== stored) await write(KEYS.pluginCode(id), pkg.code);
+      return pkg;
+    } catch (error) {
+      // A TypeError from fetch means the server is not running: keep the last version working.
+      if (!(error instanceof TypeError)) throw error;
+    }
+  }
+  if (typeof stored !== 'string') throw new Error('The plugin code is missing. Add it again.');
+  return { manifest, code: stored, ...(icon && { icon }) };
+}

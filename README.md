@@ -1,0 +1,81 @@
+# Atria
+
+**Your space, redefined.**
+
+Atria is a minimal, extensible browser start page. Out of the box it is a background and a search
+bar. Everything else is a plugin that you choose to add.
+
+![The default Atria page: a search bar in an opening to the sky](docs/screenshot.png)
+
+An atrium is a room that is open to the sky. The default background is the view up through one, and
+its sky changes with the time of day.
+
+## What it does
+
+- **Search or go.** Type anywhere on the page. Addresses open directly and everything else is
+  searched, with your browser's default engine or one you choose. Ctrl+Enter opens a new tab.
+- **Your background.** The open sky, a color, or your own image with size, focus and overlay.
+- **Light, dark or system theme.** Text stays readable on whatever background you pick.
+- **Plugins.** Clock, Bookmarks and Quick Notes are included but not installed. You can add your
+  own from a folder.
+- **Private.** No account, no server, no tracking. Everything stays in your browser.
+
+## Install
+
+Atria is not in the extension stores yet. Build it first; this needs Node.js 24 or later.
+
+```sh
+npm ci
+npm run build           # Chrome, Edge, Brave and other Chromium browsers: dist/chromium
+npm run build:firefox   # Firefox: dist/firefox
+```
+
+**Chromium 126 or later:** open `chrome://extensions`, turn on Developer mode, choose **Load
+unpacked** and select `dist/chromium`.
+
+**Firefox 154 or later:** open `about:debugging#/runtime/this-firefox`, choose **Load Temporary
+Add-on** and select `dist/firefox/manifest.json`. Firefox removes temporary add-ons when it closes.
+
+## Develop
+
+```sh
+npm run dev         # rebuild dist/chromium on every change, then reload the tab
+npm run check       # formatting, types and unit tests
+npm run test:e2e    # drives the built extension in Chromium (CHROMIUM_PATH to choose which)
+```
+
+| Folder           | Contents                                                                  |
+| ---------------- | ------------------------------------------------------------------------- |
+| `src/core`       | Settings, search, background and storage. Knows nothing about plugins.    |
+| `src/plugin-api` | The contract with plugins: public types and the internal message protocol |
+| `src/plugins`    | Manifest validation, sources, registry, permission broker and runtime     |
+| `src/sandbox`    | The page that runs inside each plugin's frame                             |
+| `src/ui`         | Preact components and styles                                              |
+| `plugins`        | The included plugins, written in plain JavaScript as examples             |
+
+## Write a plugin
+
+A plugin is a folder with a `plugin.json` and one JavaScript module:
+
+```js
+export default {
+  activate(atria) {
+    atria.ui.registerWidget().textContent = 'Hello';
+  },
+};
+```
+
+Start with the [plugin API](docs/plugin-api.md) and the
+[manifest reference](docs/plugin-manifest.md). [Architecture](docs/architecture.md) explains how
+Atria works, why, and what its limits are.
+
+## Roadmap
+
+1. **Now (0.1):** the core page, plugin foundation and three example plugins.
+2. **Next:** store releases, drag-and-drop widget order, settings export and import, translations.
+3. **Later:** a community plugin registry with search, install and updates; signed packages; free
+   widget positioning.
+
+## License
+
+[MIT](LICENSE). The Jost typeface is licensed under the SIL Open Font License 1.1.

@@ -1,0 +1,23 @@
+{
+  "id": "bookmarks",
+  "name": "Bookmarks",
+  "version": "1.0.0",
+  "apiVersion": 1,
+  "description": "The pages on your bookmarks bar, one click away.",
+  "author": "Atria",
+  "icon": "icon.svg",
+  "entry": "main.js",
+  "permissions": ["bookmarks", "links"],
+  "widget": { "placement": "below-search", "width": 560 },
+  "settings": [
+    {
+      "key": "limit",
+      "type": "number",
+      "label": "Show at most",
+      "default": 8,
+      "min": 1,
+      "max": 30
+    },
+    { "key": "newTab", "type": "boolean", "label": "Open in a new tab", "default": false }
+  ]
+}

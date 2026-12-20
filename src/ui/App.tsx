@@ -1,0 +1,64 @@
+import { useEffect, useRef, useState } from 'preact/hooks';
+import { Background } from './Background.tsx';
+import { usePaint, usePlugins, useSettings } from './hooks.ts';
+import { SearchBar } from './SearchBar.tsx';
+import { SettingsPanel } from './settings/SettingsPanel.tsx';
+import { SettingsIcon } from './icons.tsx';
+
+export function App() {
+  const [settings, changeSettings] = useSettings();
+  const { installed, status, repaint } = usePlugins();
+  const [panelOpen, setPanelOpen] = useState(false);
+  const searchInput = useRef<HTMLInputElement>(null);
+  usePaint(settings, repaint);
+  useTypeToSearch(searchInput);
+
+  return (
+    <>
+      {settings && <Background settings={settings.background} />}
+      <main class="page">
+        <div class="slot slot-top-left" data-slot="top-left" />
+        <div class="slot slot-top-right" data-slot="top-right" />
+        <div class="slot slot-above" data-slot="above-search" />
+        <SearchBar inputRef={searchInput} search={settings?.search ?? null} />
+        <div class="slot slot-below" data-slot="below-search" />
+        <div class="slot slot-bottom-left" data-slot="bottom-left" />
+        <div class="slot slot-bottom-right" data-slot="bottom-right" />
+      </main>
+      <button
+        type="button"
+        class="settings-button"
+        data-quiet={settings?.interface.quietSettingsButton}
+        aria-label="Settings"
+        title="Settings"
+        onClick={() => setPanelOpen(true)}
+      >
+        <SettingsIcon />
+      </button>
+      {panelOpen && settings && (
+        <SettingsPanel
+          settings={settings}
+          onChange={changeSettings}
+          plugins={installed}
+          pluginStatus={status}
+          onClose={() => setPanelOpen(false)}
+        />
+      )}
+    </>
+  );
+}
+
+/** Typing anywhere on the page goes to the search bar; "/" only moves the focus there. */
+function useTypeToSearch(input: { current: HTMLInputElement | null }): void {
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.ctrlKey || event.metaKey || event.altKey || event.key.length !== 1) return;
+      if (document.activeElement !== document.body || document.querySelector('dialog[open]'))
+        return;
+      if (event.key === '/') event.preventDefault();
+      input.current?.focus();
+    };
+    document.addEventListener('keydown', onKeyDown);
+    return () => document.removeEventListener('keydown', onKeyDown);
+  }, [input]);
+}

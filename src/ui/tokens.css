@@ -1,0 +1,87 @@
+/*
+ * data-scheme follows the theme and colors the settings panel and the search bar.
+ * data-ground follows the background and colors whatever sits directly on it.
+ */
+:root {
+  color-scheme: light;
+  --ink: #25213b;
+  --ink-soft: #5d5875;
+  --surface: #fbfafd;
+  --surface-sunk: #eeebf3;
+  --line: #d6d1e0;
+  --accent: #3c4fa8;
+  --on-accent: #ffffff;
+  --danger: #a3273f;
+  --veil: #ffffff;
+}
+:root[data-scheme='dark'] {
+  color-scheme: dark;
+  --ink: #ece9f7;
+  --ink-soft: #aea8c8;
+  --surface: #231f3a;
+  --surface-sunk: #312c4e;
+  --line: #474066;
+  --accent: #aebbff;
+  --on-accent: #1c1838;
+  --danger: #ff9dae;
+  --veil: #000000;
+}
+
+:root {
+  --ground-ink: #25213b;
+  --ground-ink-soft: #47425f;
+  --ground-surface: rgb(255 255 255 / 0.55);
+  --ground-line: rgb(37 33 59 / 0.22);
+  --ground-accent: #3c4fa8;
+}
+:root[data-ground='dark'] {
+  --ground-ink: #f4f2fb;
+  --ground-ink-soft: #cfcae2;
+  --ground-surface: rgb(20 16 40 / 0.45);
+  --ground-line: rgb(244 242 251 / 0.24);
+  --ground-accent: #c0caff;
+}
+
+/* The default background. Walls belong to the theme, the sky to the hour. */
+:root {
+  --wall-top: #cfc3d6;
+  --wall-right: #ddd1dc;
+  --wall-bottom: #ece3e6;
+  --wall-left: #c3b8d0;
+  --spill: 45%;
+  --sky-high: #a5c4e6;
+  --sky-low: #dbe9f4;
+}
+:root[data-phase='dawn'] {
+  --sky-high: #b9c3ea;
+  --sky-low: #f7d9d3;
+}
+:root[data-phase='dusk'] {
+  --sky-high: #a9a8e0;
+  --sky-low: #f6c9b4;
+}
+:root[data-phase='night'] {
+  --sky-high: #a3aedb;
+  --sky-low: #cbd0ee;
+}
+:root[data-scheme='dark'] {
+  --wall-top: #1b1730;
+  --wall-right: #262040;
+  --wall-bottom: #302849;
+  --wall-left: #201b38;
+  --spill: 22%;
+  --sky-high: #34598c;
+  --sky-low: #6f93b8;
+}
+:root[data-scheme='dark'][data-phase='dawn'] {
+  --sky-high: #3d4785;
+  --sky-low: #a1758f;
+}
+:root[data-scheme='dark'][data-phase='dusk'] {
+  --sky-high: #3b3a7c;
+  --sky-low: #9a5f7c;
+}
+:root[data-scheme='dark'][data-phase='night'] {
+  --sky-high: #121a42;
+  --sky-low: #33427a;
+}

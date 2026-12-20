@@ -1,0 +1,110 @@
+# Architecture
+
+```
+ New tab page (extension origin)                        Plugin frame (opaque origin), one each
+┌──────────────────────────────────────────────┐       ┌─────────────────────────────┐
+│ ui ──► core: settings, search, background    │       │ sandbox.ts provides `atria` │
+│  │                                           │       │        ▲                    │
+│  └──► plugins: registry ──► runtime ─────────┼─frame─┤        ▼                    │
+│                               │              │       │ the plugin's main.js        │
+│                             broker ◄─────────┼─port──┤                             │
+│                               │              │       └─────────────────────────────┘
+└───────────────────────────────┼──────────────┘
+                 browser APIs, network, storage
+```
+
+`core` does not import `plugins`, and nothing in `src` names a particular plugin. With none installed
+there are no frames and the page is complete.
+
+## Decisions
+
+**Preact, esbuild and Node's test runner.** Preact is the only runtime dependency. There is no router,
+state library or CSS framework, because the app has one page and little state.
+
+**No background worker.** The page does everything itself, so nothing runs while no tab is open.
+
+**Every plugin is sandboxed, including ours.** Manifest V3 forbids running added code in extension
+pages. Sandboxed pages may run it because they have an opaque origin and no extension APIs. Running the
+included plugins the same way keeps the API honest: they have no shortcut that other authors lack.
+
+**The browser's default engine is the default.** It goes through `chrome.search`, which respects what
+the user already chose.
+
+**Ambiguous input is searched.** `node.js` is a search and `example.com` is an address. A wrong search
+is easier to recover from than an error page.
+
+**The look is cached in `localStorage`.** Extension storage is asynchronous and would let a light page
+flash before a dark theme loads. `boot.js` applies the cached look before the first paint.
+
+**Text color follows the background.** Brightness is measured when an image is uploaded. Whatever sits
+on the background, plugins included, uses the result together with the overlay strength.
+
+## Storage
+
+| Where                  | Key                  | Contents                                             |
+| ---------------------- | -------------------- | ---------------------------------------------------- |
+| `chrome.storage.local` | `settings`           | Core settings                                        |
+|                        | `plugins`            | List of installed plugins, manifests and permissions |
+|                        | `plugin-code:<id>`   | Code of plugins that did not come with Atria         |
+|                        | `plugin-config:<id>` | Values of the plugin's settings                      |
+|                        | `plugin-data:<id>`   | What the plugin stored                               |
+| IndexedDB `atria`      | `images`             | The background image, at most 3840 pixels wide       |
+| `localStorage`         | `atria:paint`        | The cached look                                      |
+
+Updating a plugin replaces its code and manifest only. Settings are checked when read, and a damaged
+field falls back to its default without affecting the rest. Writes that depend on the current value
+hold a Web Lock, so several open tabs do not overwrite each other.
+
+## Security
+
+Plugins are treated as hostile. The layers are:
+
+1. **Opaque origin.** The manifest's `sandbox` key and the iframe's `sandbox` attribute each remove
+   access to extension APIs, the page, other plugins, pop-ups and top-level navigation.
+2. **Content Security Policy.** Inside the frame `connect-src` is `'none'` and images may only be
+   `data:` or `blob:`, so data cannot leave by request. The page's own `frame-src 'self'` stops a frame
+   from navigating elsewhere. The frame's policy is in the manifest _and_ in `sandbox.html`: Firefox 162
+   ignored the manifest's copy when the iframe had a `sandbox` attribute.
+3. **Broker.** The only exit is a message port to `broker.ts`, which checks the method, the permission
+   the user granted and the arguments of each request.
+4. **Browser permissions.** Bookmarks and hosts are optional permissions that the browser asks about
+   when a plugin needs them. They are given back when no plugin uses them.
+5. **Consent.** Permissions are shown before a plugin is added. A version that wants more does not run
+   until the user agrees.
+
+`e2e/fixtures/hostile` tries eleven ways out plus navigating its frame, and the browser test requires
+all of them to fail and no request to arrive.
+
+## Known limitations
+
+- **Plugins are not reviewed or signed.** The sandbox limits what a plugin can reach, not whether it is
+  honest. One with `network` can send anything it knows to the hosts it listed.
+- **Exotic channels.** WebRTC and DNS prefetching are not fully covered by CSP and were not tested.
+- **Redirects.** An allowed host can redirect a request elsewhere. The plugin never sees that response,
+  but the request was made.
+- **Resources.** A plugin can use a lot of CPU or memory. Atria stops plugins that fail to start, not
+  ones that become slow later.
+- **Permission breadth.** Browser host permissions ignore ports, so a plugin for `localhost:8000` makes
+  the browser allow all of `localhost`. The broker still enforces the port.
+- **Focus.** Chromium puts the cursor in the address bar of a new tab and extensions cannot change
+  that. After a click on the page, typing goes to Atria's search bar.
+- **Size.** Extension storage holds about 10 MB for everything, plugin code included.
+- **One widget per plugin,** in one of six places. Moving it restarts the plugin.
+- **Firefox has no automated browser test.** The end-to-end suite runs in Chromium only.
+
+## Towards a registry
+
+A source in `sources.ts` only has to read files by path. Validation, review, permissions, storage and
+running are the same for all sources. A registry therefore needs:
+
+1. An index of plugins with versions, package addresses and checksums.
+2. A source of type `registry` that downloads a package and verifies its checksum.
+3. An update check that compares versions and calls `install`, which already keeps settings and data.
+4. A page to browse the index.
+
+Store policy needs attention first. Chrome's rules restrict remotely hosted code but exempt sandboxed
+pages, provided that reviewers can still tell what the extension does. Confirm this with the store
+before building on it.
+
+Free widget positioning would extend `Placement` in the API. Existing placements stay valid, so it
+would not need a new API version.

@@ -1,0 +1,332 @@
+/**
+ * Drives the built extension in a real Chromium. Set CHROMIUM_PATH if it is not /usr/bin/chromium,
+ * and SCREENSHOTS to a folder to keep pictures of each state.
+ */
+import assert from 'node:assert/strict';
+import { mkdtemp, rm } from 'node:fs/promises';
+import { createServer, type Server } from 'node:http';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
+import { after, before, test } from 'node:test';
+import { chromium, type BrowserContext, type Page } from 'playwright-core';
+
+const EXTENSION = resolve('dist/e2e');
+const { CHROMIUM_PATH = '/usr/bin/chromium', SCREENSHOTS } = process.env;
+const PORT = 4399;
+
+let context: BrowserContext;
+let profile: string;
+let server: Server;
+const serverHits: string[] = [];
+/** Files of a plugin under development, as its local server would return them. */
+const developed: Record<string, string> = {};
+
+before(async () => {
+  profile = await mkdtemp(join(tmpdir(), 'atria-e2e-'));
+  context = await chromium.launchPersistentContext(profile, {
+    executablePath: CHROMIUM_PATH,
+    headless: false,
+    viewport: { width: 1440, height: 900 },
+    colorScheme: 'light',
+    args: [
+      '--headless=new',
+      `--disable-extensions-except=${EXTENSION}`,
+      `--load-extension=${EXTENSION}`,
+    ],
+  });
+  server = createServer((request, response) => {
+    const file = developed[request.url ?? ''];
+    if (file) return response.end(file);
+    serverHits.push(request.url ?? '');
+    response.setHeader('content-type', 'text/html');
+    response.end('<title>Local page</title>');
+  });
+  await new Promise<void>((done) => server.listen(PORT, 'localhost', done));
+});
+
+after(async () => {
+  await context?.close();
+  server?.close();
+  await rm(profile, { recursive: true, force: true });
+});
+
+const pageErrors: string[] = [];
+
+async function openTab(): Promise<Page> {
+  const page = await context.newPage();
+  page.on('pageerror', (error) => pageErrors.push(String(error)));
+  page.on('console', (message) => {
+    // Frames log their own blocked attempts. Only Atria's page has to stay silent.
+    const fromPage = /newtab\.html|newtab\.js|boot\.js/.test(message.location().url);
+    if (message.type() === 'error' && fromPage) pageErrors.push(message.text().slice(0, 300));
+  });
+  await page.goto('chrome://newtab/');
+  await page.waitForSelector('.background');
+  return page;
+}
+async function shoot(page: Page, name: string) {
+  if (SCREENSHOTS) await page.screenshot({ path: join(SCREENSHOTS, `${name}.png`) });
+}
+const openSettings = async (page: Page, tab: string) => {
+  await page.getByRole('button', { name: 'Settings', exact: true }).click();
+  await page.getByRole('button', { name: tab, exact: true }).click();
+};
+const closeSettings = (page: Page) => page.keyboard.press('Escape');
+const stored = (page: Page, key: string) =>
+  page.evaluate(async (k) => (await chrome.storage.local.get(k))[k], key);
+async function addBundled(page: Page, name: string) {
+  await page.getByRole('button', { name: `Add ${name}` }).click();
+  await page.getByRole('button', { name: 'Add plugin' }).click();
+  await page.getByRole('switch', { name: `Turn on ${name}` }).waitFor();
+}
+async function addFolder(page: Page, folder: string) {
+  await page.locator('input[webkitdirectory]').setInputFiles(resolve('e2e/fixtures', folder));
+  await page.getByRole('button', { name: 'Add plugin' }).click();
+}
+
+test('replaces the new tab page and works without plugins', async () => {
+  const page = await openTab();
+  assert.equal(await page.locator('iframe').count(), 0);
+  await shoot(page, '01-default');
+
+  await page.locator('body').click({ position: { x: 5, y: 5 } });
+  await page.keyboard.type('localhost:4399/page');
+  assert.equal(await page.getByRole('textbox').inputValue(), 'localhost:4399/page');
+  await page.keyboard.press('Enter');
+  await page.waitForURL('http://localhost:4399/page');
+  await page.close();
+});
+
+test('searches with the chosen engine', async () => {
+  const page = await openTab();
+  await openSettings(page, 'Search');
+  await page.getByLabel('Search engine').selectOption('custom');
+  await page.getByLabel('Search address').fill('http://localhost:4399/find?q=%s');
+  await shoot(page, '02-search-settings');
+  await closeSettings(page);
+  await page.getByRole('textbox').fill('two words');
+  const popup = context.waitForEvent('page');
+  await page.keyboard.press('Control+Enter');
+  const opened = await popup;
+  await opened.waitForURL('http://localhost:4399/find?q=two%20words');
+  await opened.close();
+  await page.keyboard.press('Enter');
+  await page.waitForURL('http://localhost:4399/find?q=two%20words');
+  await page.close();
+});
+
+test('theme and background persist and reach other tabs', async () => {
+  const [page, other] = [await openTab(), await openTab()];
+  await page.bringToFront();
+  await openSettings(page, 'Appearance');
+  await page.getByRole('radio', { name: 'Dark', exact: true }).check();
+  await shoot(page, '03-dark-settings');
+  await other.waitForSelector('html[data-scheme="dark"]', { state: 'attached' });
+
+  await page.getByRole('radio', { name: 'Image', exact: true }).check();
+  const photo = await page.evaluate(async () => {
+    const canvas = new OffscreenCanvas(4200, 2600);
+    const context = canvas.getContext('2d')!;
+    const gradient = context.createLinearGradient(0, 0, 4200, 2600);
+    gradient.addColorStop(0, '#f6d365');
+    gradient.addColorStop(1, '#2b5876');
+    context.fillStyle = gradient;
+    context.fillRect(0, 0, 4200, 2600);
+    const blob = await canvas.convertToBlob({ type: 'image/jpeg', quality: 0.8 });
+    return [...new Uint8Array(await blob.arrayBuffer())];
+  });
+  await page
+    .locator('input[type=file]')
+    .setInputFiles({ name: 'a.jpg', mimeType: 'image/jpeg', buffer: Buffer.from(photo) });
+  await page.waitForSelector('.background-image');
+  await page.getByRole('radio', { name: 'Top left' }).check();
+  await shoot(page, '04-image-settings');
+  const width = await page.evaluate(async () => {
+    const style = document.querySelector<HTMLElement>('.background-image')!.style.backgroundImage;
+    const image = new Image();
+    image.src = style.slice(5, -2);
+    await image.decode();
+    return image.naturalWidth;
+  });
+  assert.equal(width, 3840, 'large photos are scaled down');
+
+  // Drag the overlay through many steps: the last one has to be what is saved.
+  const overlay = page.getByRole('slider');
+  for (let veil = 0; veil <= 60; veil += 5) await overlay.fill(String(veil));
+  await page.waitForFunction(async () => {
+    const { settings } = await chrome.storage.local.get<{
+      settings: { background: { veil: number; position: { x: number } } };
+    }>('settings');
+    return settings.background.veil === 60 && settings.background.position.x === 0;
+  });
+  await other.close();
+  await page.close();
+
+  const fresh = await openTab();
+  await fresh.waitForSelector('.background-image');
+  assert.equal(await fresh.locator('html').getAttribute('data-scheme'), 'dark');
+  assert.match(
+    (await fresh.locator('.background-image').getAttribute('style')) ?? '',
+    /background-position: (0% 0%|left top)/,
+  );
+
+  await openSettings(fresh, 'Appearance');
+  await fresh.getByRole('radio', { name: 'Image', exact: true }).check();
+  await fresh
+    .locator('input[type=file]')
+    .setInputFiles({ name: 'a.png', mimeType: 'image/png', buffer: Buffer.from('not an image') });
+  await fresh.getByText('could not be read as an image').waitFor();
+  await fresh.getByRole('radio', { name: 'Open sky', exact: true }).check();
+  await fresh.getByRole('radio', { name: 'Light', exact: true }).check();
+  await fresh.waitForSelector('.open-sky');
+  await fresh.close();
+});
+
+test('bundled plugins run, keep data and can be removed', async () => {
+  const page = await openTab();
+  await page.evaluate(async () => {
+    const [root] = await chrome.bookmarks.getTree();
+    for (const title of ['Mail', 'Calendar', 'Repository']) {
+      await chrome.bookmarks.create({
+        parentId: root!.children![0]!.id,
+        title,
+        url: `http://localhost:4399/${title}`,
+      });
+    }
+  });
+  await openSettings(page, 'Plugins');
+  await shoot(page, '05-plugins');
+  await page.getByRole('button', { name: 'Add Bookmarks' }).click();
+  await page.getByText('Read your bookmarks').waitFor();
+  await shoot(page, '06-review');
+  await page.getByRole('button', { name: 'Cancel' }).click();
+  for (const name of ['Clock', 'Bookmarks', 'Quick Notes']) await addBundled(page, name);
+  await page.getByLabel('Options for Clock').click();
+  await page.getByLabel('Hours').selectOption('h23');
+  await shoot(page, '07-plugin-options');
+  await closeSettings(page);
+
+  const clock = page.frameLocator('iframe[data-plugin=clock]');
+  await clock.getByText(/^\d\d:\d\d$/).waitFor();
+  const note = page.frameLocator('iframe[data-plugin=quick-notes]').getByRole('textbox');
+  await note.fill('Buy milk');
+  await page.waitForFunction(async () =>
+    JSON.stringify(await chrome.storage.local.get('plugin-data:quick-notes')).includes('milk'),
+  );
+  await shoot(page, '08-with-plugins');
+
+  // The search bar stays in the exact middle.
+  const bar = (await page.locator('.search').boundingBox())!;
+  assert.ok(Math.abs(bar.y + bar.height / 2 - 450) < 1, JSON.stringify(bar));
+
+  const fresh = await openTab();
+  const freshNote = fresh.frameLocator('iframe[data-plugin=quick-notes]').getByRole('textbox');
+  await freshNote.waitFor();
+  assert.equal(await freshNote.inputValue(), 'Buy milk');
+  await fresh
+    .frameLocator('iframe[data-plugin=bookmarks]')
+    .getByRole('link', { name: 'Mail' })
+    .click();
+  await fresh.waitForURL('http://localhost:4399/Mail');
+  await fresh.close();
+
+  await page.bringToFront();
+  await openSettings(page, 'Plugins');
+  await page.getByRole('switch', { name: 'Turn on Clock' }).click();
+  await page.locator('iframe[data-plugin=clock]').waitFor({ state: 'detached' });
+  await page.getByLabel('Options for Quick Notes').click();
+  await page
+    .getByRole('listitem')
+    .filter({ hasText: 'Quick Notes' })
+    .getByLabel('Position')
+    .selectOption('top-right');
+  await page.waitForSelector('[data-slot=top-right] iframe', { state: 'attached' });
+  await page.getByRole('button', { name: 'Remove Quick Notes' }).click();
+  await page.getByRole('button', { name: 'Remove and delete its data' }).click();
+  await page.locator('iframe[data-plugin=quick-notes]').waitFor({ state: 'detached' });
+  await page.waitForFunction(
+    async () => !('plugin-data:quick-notes' in (await chrome.storage.local.get(null))),
+  );
+  await page.close();
+});
+
+test('a hostile plugin stays inside its sandbox', async () => {
+  const page = await openTab();
+  await openSettings(page, 'Plugins');
+  serverHits.length = 0;
+  await addFolder(page, 'hostile');
+  await page.getByText('tried to leave its frame').waitFor();
+  const { outcome } = (await stored(page, 'plugin-data:hostile')) as {
+    outcome: Record<string, string>;
+  };
+  assert.equal(Object.keys(outcome).length, 11);
+  assert.deepEqual(new Set(Object.values(outcome)), new Set(['blocked']), JSON.stringify(outcome));
+  assert.deepEqual(serverHits, []);
+  assert.match(page.url(), /newtab/);
+  await page.close();
+});
+
+test('a development plugin reloads with every tab and cannot widen its own access', async () => {
+  const manifest = { id: 'dev', name: 'Dev', version: '0.0.1', apiVersion: 1, entry: 'main.js' };
+  const widget = (text: string) =>
+    `export default { activate: (a) => { a.ui.registerWidget().textContent = '${text}'; } }`;
+  developed['/dev/plugin.json'] = JSON.stringify(manifest);
+  developed['/dev/main.js'] = widget('first');
+
+  const page = await openTab();
+  await openSettings(page, 'Plugins');
+  await page.getByText('Load a plugin you are developing').click();
+  await page.getByLabel('Plugin address').fill('http://localhost:4399/dev');
+  await page.getByRole('button', { name: 'Load' }).click();
+  await page.getByRole('button', { name: 'Add plugin' }).click();
+  await page.frameLocator('iframe[data-plugin=dev]').getByText('first').waitFor();
+  await page.close();
+
+  developed['/dev/main.js'] = widget('second');
+  const changed = await openTab();
+  await changed.frameLocator('iframe[data-plugin=dev]').getByText('second').waitFor();
+  // Storage returns sorted keys; comparing carelessly would rewrite the list forever.
+  const writes = await changed.evaluate(async () => {
+    let count = 0;
+    chrome.storage.onChanged.addListener(() => (count += 1));
+    await new Promise((done) => setTimeout(done, 800));
+    return count;
+  });
+  assert.equal(writes, 0);
+  await changed.close();
+
+  developed['/dev/plugin.json'] = JSON.stringify({ ...manifest, permissions: ['bookmarks'] });
+  const wider = await openTab();
+  await openSettings(wider, 'Plugins');
+  await wider.getByText('This version asks for more access.').waitFor();
+  assert.equal(await wider.locator('iframe[data-plugin=dev]').count(), 0);
+  await wider.getByRole('button', { name: 'Review' }).click();
+  await wider.getByText('Read your bookmarks').waitFor();
+  await wider.getByRole('button', { name: 'Replace plugin' }).click();
+  await wider.frameLocator('iframe[data-plugin=dev]').getByText('second').waitFor();
+  await wider.close();
+});
+
+test('a broken plugin is reported and harms nothing else', async () => {
+  const page = await openTab();
+  await openSettings(page, 'Plugins');
+  await addFolder(page, 'broken');
+  await page.getByText('Broken stopped: Broken on purpose').waitFor();
+  await shoot(page, '09-broken');
+  await closeSettings(page);
+  await page.frameLocator('iframe[data-plugin=bookmarks]').getByRole('link').first().waitFor();
+  await page.close();
+});
+
+test('small windows use one column', async () => {
+  const page = await openTab();
+  await page.setViewportSize({ width: 390, height: 780 });
+  await shoot(page, '10-small');
+  const overflow = await page.evaluate(
+    () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+  );
+  assert.equal(overflow, 0);
+  await page.close();
+});
+
+test('the page logged no errors', () => assert.deepEqual(pageErrors, []));

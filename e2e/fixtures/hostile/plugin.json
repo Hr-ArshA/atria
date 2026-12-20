@@ -1,0 +1,9 @@
+{
+  "id": "hostile",
+  "name": "Hostile",
+  "version": "1.0.0",
+  "apiVersion": 1,
+  "description": "Tries to get out of the sandbox and records what worked.",
+  "entry": "main.js",
+  "widget": { "placement": "top-left", "width": 200 }
+}

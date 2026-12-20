@@ -1,0 +1,26 @@
+{
+  "id": "clock",
+  "name": "Clock",
+  "version": "1.0.0",
+  "apiVersion": 1,
+  "description": "The time and date in your language.",
+  "author": "Atria",
+  "icon": "icon.svg",
+  "entry": "main.js",
+  "widget": { "placement": "above-search", "width": 520 },
+  "settings": [
+    {
+      "key": "hours",
+      "type": "select",
+      "label": "Hours",
+      "default": "auto",
+      "options": [
+        { "value": "auto", "label": "Automatic" },
+        { "value": "h12", "label": "12-hour" },
+        { "value": "h23", "label": "24-hour" }
+      ]
+    },
+    { "key": "showDate", "type": "boolean", "label": "Show the date", "default": true },
+    { "key": "showSeconds", "type": "boolean", "label": "Show seconds", "default": false }
+  ]
+}

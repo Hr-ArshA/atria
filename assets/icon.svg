@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+  <defs>
+    <linearGradient id="sky" x2="0" y2="1"><stop offset="0" stop-color="#5c8fd0"/><stop offset="1" stop-color="#cfe2f3"/></linearGradient>
+    <clipPath id="tile"><rect width="128" height="128" rx="20"/></clipPath>
+  </defs>
+  <g clip-path="url(#tile)">
+    <rect width="128" height="128" fill="url(#sky)"/>
+    <path fill="#3a3163" d="M0 0h128L92 36H36z"/>
+    <path fill="#6f5f9a" d="M128 0v128L92 92V36z"/>
+    <path fill="#a794c4" d="M0 128h128L92 92H36z"/>
+    <path fill="#4f447c" d="M0 0v128l36-36V36z"/>
+  </g>
+</svg>

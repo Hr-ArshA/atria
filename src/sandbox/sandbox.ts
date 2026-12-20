@@ -1,0 +1,132 @@
+import type { HostMessage, InitMessage, PluginMessage } from '../plugin-api/protocol.ts';
+import {
+  API_VERSION,
+  type AtriaApi,
+  type AtriaEvents,
+  type AtriaPlugin,
+  type PluginTheme,
+} from '../plugin-api/types.ts';
+
+/**
+ * Runs inside every plugin frame. It shares a realm with the plugin, so nothing here is a
+ * security boundary: the frame's opaque origin, its CSP and the page's broker are.
+ */
+type Listeners = { [K in keyof AtriaEvents]: Set<(data: AtriaEvents[K]) => void> };
+
+window.addEventListener('message', (event: MessageEvent<InitMessage>) => {
+  const [port] = event.ports;
+  if (event.source === parent && event.data?.type === 'atria:init' && port) {
+    void start(port, event.data);
+  }
+});
+
+async function start(port: MessagePort, init: InitMessage): Promise<void> {
+  const send = (message: PluginMessage) => port.postMessage(message);
+  const fail = (error: unknown) =>
+    send({ type: 'error', message: error instanceof Error ? error.message : String(error) });
+
+  const pending = new Map<number, PromiseWithResolvers<unknown>>();
+  const listeners: Listeners = { settings: new Set(), theme: new Set(), storage: new Set() };
+  let { settings, theme } = init;
+  let nextId = 0;
+  let plugin: AtriaPlugin | undefined;
+
+  const call = <T>(method: string, ...params: unknown[]): Promise<T> => {
+    const deferred = Promise.withResolvers<unknown>();
+    const id = nextId++;
+    pending.set(id, deferred);
+    send({ type: 'request', id, method, params });
+    return deferred.promise as Promise<T>;
+  };
+
+  const emit = <K extends keyof AtriaEvents>(name: K, data: AtriaEvents[K]) => {
+    for (const listener of listeners[name]) {
+      try {
+        listener(data);
+      } catch (error) {
+        console.error(error);
+      }
+    }
+  };
+
+  port.onmessage = async ({ data }: MessageEvent<HostMessage>) => {
+    switch (data.type) {
+      case 'response': {
+        const deferred = pending.get(data.id);
+        pending.delete(data.id);
+        if (data.ok) deferred?.resolve(data.result);
+        else deferred?.reject(new Error(data.error));
+        break;
+      }
+      case 'event':
+        if (data.name === 'settings') settings = data.data;
+        if (data.name === 'theme') applyTheme((theme = data.data));
+        emit(data.name, data.data as never);
+        break;
+      case 'deactivate':
+        try {
+          await plugin?.deactivate?.();
+        } catch (error) {
+          console.error(error);
+        }
+        send({ type: 'deactivated' });
+        break;
+    }
+  };
+
+  const atria: AtriaApi = {
+    apiVersion: API_VERSION,
+    plugin: init.plugin,
+    ui: {
+      registerWidget() {
+        const root = document.getElementById('root')!;
+        const report = () => send({ type: 'resize', height: Math.ceil(root.offsetHeight) });
+        new ResizeObserver(report).observe(root);
+        send({ type: 'widget' });
+        return root;
+      },
+    },
+    settings: { get: () => settings },
+    theme: { get: () => theme },
+    storage: {
+      get: (key) => call('storage.get', key),
+      set: (key, value) => call('storage.set', key, value),
+      remove: (key) => call('storage.remove', key),
+      keys: () => call('storage.keys'),
+    },
+    network: { fetch: (url, request) => call('network.fetch', url, request) },
+    bookmarks: { list: () => call('bookmarks.list') },
+    links: { open: (url, options) => call('links.open', url, options) },
+    on(event, listener) {
+      listeners[event].add(listener);
+      return () => void listeners[event].delete(listener);
+    },
+  };
+
+  applyTheme(theme);
+  const url = URL.createObjectURL(new Blob([init.code], { type: 'text/javascript' }));
+  try {
+    const module = (await import(url)) as { default?: AtriaPlugin };
+    if (typeof module.default?.activate !== 'function') {
+      throw new Error('The entry file must export default an object with an activate function.');
+    }
+    plugin = module.default;
+    await plugin.activate(atria);
+    send({ type: 'ready' });
+  } catch (error) {
+    fail(error);
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
+
+function applyTheme({ scheme, colors }: PluginTheme): void {
+  const { style, dataset } = document.documentElement;
+  dataset.scheme = scheme;
+  style.colorScheme = scheme;
+  style.setProperty('--atria-ink', colors.ink);
+  style.setProperty('--atria-ink-soft', colors.inkSoft);
+  style.setProperty('--atria-surface', colors.surface);
+  style.setProperty('--atria-line', colors.line);
+  style.setProperty('--atria-accent', colors.accent);
+}

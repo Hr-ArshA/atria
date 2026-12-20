@@ -1,0 +1,236 @@
+import { canonicalJson, sameJson } from '../core/json.ts';
+import { KEYS, onStorageChange, read } from '../core/storage.ts';
+import type { HostMessage, InitMessage, PluginMessage } from '../plugin-api/protocol.ts';
+import type { Placement, PluginTheme } from '../plugin-api/types.ts';
+import { handleRequest } from './broker.ts';
+import { resolveConfig, WIDGET_WIDTH } from './manifest.ts';
+import { load, type InstalledPlugin, type LoadedPlugin } from './registry.ts';
+
+export type PluginStatus =
+  { state: 'running' } | { state: 'needs-approval' } | { state: 'failed'; message: string };
+
+const START_TIMEOUT = 5000;
+const STOP_TIMEOUT = 500;
+const MAX_HEIGHT = 480;
+
+interface Running {
+  plugin: LoadedPlugin;
+  /** Changes whenever the frame has to be rebuilt. */
+  signature: string;
+  frame: HTMLIFrameElement;
+  port: MessagePort;
+  stop(): Promise<void>;
+}
+
+interface Options {
+  slot(placement: Placement): HTMLElement;
+  theme(): PluginTheme;
+  onStatus(id: string, status: PluginStatus | null): void;
+}
+
+export const placementOf = (plugin: InstalledPlugin): Placement =>
+  plugin.placement ?? plugin.manifest.widget?.placement ?? 'above-search';
+
+/**
+ * Runs each enabled plugin in its own sandboxed frame and keeps the frames in step with the list
+ * of installed plugins. A plugin that breaks takes down its own frame and nothing else.
+ */
+export class PluginRuntime {
+  readonly #options: Options;
+  readonly #running = new Map<string, Running>();
+  #queue: Promise<void> = Promise.resolve();
+
+  constructor(options: Options) {
+    this.#options = options;
+    onStorageChange((key, { oldValue, newValue }) => {
+      for (const [id, running] of this.#running) {
+        if (key === KEYS.pluginConfig(id)) {
+          const data = resolveConfig(running.plugin.manifest.settings, newValue);
+          send(running.port, { type: 'event', name: 'settings', data });
+        } else if (key === KEYS.pluginData(id)) {
+          forwardDataChanges(running.port, oldValue, newValue);
+        }
+      }
+    });
+  }
+
+  /** Starts, restarts and stops plugins until they match the list. Calls run one at a time. */
+  sync(plugins: InstalledPlugin[]): Promise<void> {
+    this.#queue = this.#queue.then(() => this.#sync(plugins));
+    return this.#queue;
+  }
+
+  broadcastTheme(): void {
+    const data = this.#options.theme();
+    for (const { port, frame } of this.#running.values()) {
+      frame.style.colorScheme = data.scheme;
+      send(port, { type: 'event', name: 'theme', data });
+    }
+  }
+
+  async #sync(plugins: InstalledPlugin[]): Promise<void> {
+    const enabled = plugins.filter((plugin) => plugin.enabled);
+    const wanted = new Set(enabled.map((plugin) => plugin.id));
+    await Promise.all(
+      [...this.#running.keys()].filter((id) => !wanted.has(id)).map((id) => this.#stop(id)),
+    );
+    for (const { id } of plugins) if (!wanted.has(id)) this.#options.onStatus(id, null);
+    await Promise.all(enabled.map((plugin, order) => this.#ensure(plugin, order)));
+  }
+
+  async #ensure(installed: InstalledPlugin, order: number): Promise<void> {
+    const { id } = installed;
+    const { onStatus } = this.#options;
+    try {
+      const plugin = await load(installed);
+      const signature = canonicalJson([
+        plugin.code,
+        plugin.manifest,
+        plugin.approved,
+        installed.granted,
+        placementOf(installed),
+      ]);
+      const current = this.#running.get(id);
+      if (current?.signature === signature) {
+        current.frame.style.order = String(order);
+        return;
+      }
+      await this.#stop(id);
+      if (!plugin.approved) return onStatus(id, { state: 'needs-approval' });
+      await this.#start(installed, plugin, signature, order);
+    } catch (error) {
+      await this.#stop(id);
+      onStatus(id, { state: 'failed', message: messageOf(error) });
+    }
+  }
+
+  async #stop(id: string): Promise<void> {
+    const running = this.#running.get(id);
+    this.#running.delete(id);
+    await running?.stop();
+  }
+
+  async #start(
+    installed: InstalledPlugin,
+    plugin: LoadedPlugin,
+    signature: string,
+    order: number,
+  ): Promise<void> {
+    const { id, granted } = installed;
+    const { manifest } = plugin;
+    const settings = resolveConfig(manifest.settings, await read(KEYS.pluginConfig(id)));
+    const theme = this.#options.theme();
+    const { port1: port, port2: remote } = new MessageChannel();
+
+    const frame = document.createElement('iframe');
+    // The manifest already sandboxes this page. The attribute keeps that true on its own.
+    frame.setAttribute('sandbox', 'allow-scripts allow-forms');
+    frame.className = 'plugin-frame';
+    frame.title = manifest.name;
+    frame.dataset.plugin = id;
+    frame.style.width = `${manifest.widget?.width ?? WIDGET_WIDTH.default}px`;
+    frame.style.order = String(order);
+    frame.style.colorScheme = theme.scheme;
+    frame.src = 'sandbox.html';
+
+    let stopped: (() => void) | undefined;
+    const dispose = () => {
+      clearTimeout(timer);
+      port.close();
+      frame.remove();
+      stopped?.();
+    };
+    const fail = (message: string) => {
+      if (this.#running.get(id)?.port === port) this.#running.delete(id);
+      dispose();
+      this.#options.onStatus(id, { state: 'failed', message });
+    };
+    const timer = setTimeout(() => fail('The plugin did not start in time.'), START_TIMEOUT);
+
+    let loads = 0;
+    frame.addEventListener('load', () => {
+      loads += 1;
+      // A second load means the plugin tried to navigate away. It loses its connection.
+      if (loads > 1) return fail('The plugin tried to leave its frame and was stopped.');
+      const { name, version } = manifest;
+      const init: InitMessage = {
+        type: 'atria:init',
+        plugin: { id, name, version },
+        code: plugin.code,
+        theme,
+        settings,
+      };
+      // A sandboxed frame has an opaque origin, which only "*" can address.
+      frame.contentWindow?.postMessage(init, '*', [remote]);
+    });
+
+    port.onmessage = ({ data }: MessageEvent<PluginMessage>) => {
+      switch (data?.type) {
+        case 'request':
+          void respond(port, { id, granted }, data);
+          break;
+        case 'ready':
+          clearTimeout(timer);
+          this.#options.onStatus(id, { state: 'running' });
+          break;
+        case 'widget':
+          frame.classList.add('is-visible');
+          break;
+        case 'resize': {
+          const height = Number(data.height);
+          if (height >= 0) frame.style.height = `${Math.min(height, MAX_HEIGHT)}px`;
+          break;
+        }
+        case 'error':
+          fail(String(data.message).slice(0, 500));
+          break;
+        case 'deactivated':
+          stopped?.();
+          break;
+      }
+    };
+
+    this.#running.set(id, {
+      plugin,
+      signature,
+      frame,
+      port,
+      stop: async () => {
+        send(port, { type: 'deactivate' });
+        await new Promise<void>((resolve) => {
+          stopped = resolve;
+          setTimeout(resolve, STOP_TIMEOUT);
+        });
+        dispose();
+      },
+    });
+    this.#options.slot(placementOf(installed)).append(frame);
+  }
+}
+
+const send = (port: MessagePort, message: HostMessage) => port.postMessage(message);
+
+const messageOf = (error: unknown) => (error instanceof Error ? error.message : String(error));
+
+async function respond(
+  port: MessagePort,
+  caller: Parameters<typeof handleRequest>[0],
+  request: Extract<PluginMessage, { type: 'request' }>,
+): Promise<void> {
+  const { id } = request;
+  try {
+    const result = await handleRequest(caller, request.method, request.params);
+    send(port, { type: 'response', id, ok: true, result });
+  } catch (error) {
+    send(port, { type: 'response', id, ok: false, error: messageOf(error) });
+  }
+}
+
+function forwardDataChanges(port: MessagePort, oldValue: unknown, newValue: unknown): void {
+  const before = (oldValue ?? {}) as Record<string, unknown>;
+  const after = (newValue ?? {}) as Record<string, unknown>;
+  for (const key of new Set([...Object.keys(before), ...Object.keys(after)])) {
+    if (sameJson(before[key], after[key])) continue;
+    send(port, { type: 'event', name: 'storage', data: { key, value: after[key] } });
+  }
+}

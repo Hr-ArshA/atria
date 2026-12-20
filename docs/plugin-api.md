@@ -1,0 +1,140 @@
+# Plugin API
+
+This is version 1. The exact types are in
+[`src/plugin-api/types.ts`](../src/plugin-api/types.ts).
+
+## Quick start
+
+Create a folder with two files.
+
+`plugin.json`:
+
+```json
+{
+  "id": "com.example.hello",
+  "name": "Hello",
+  "version": "0.1.0",
+  "apiVersion": 1,
+  "entry": "main.js"
+}
+```
+
+`main.js`:
+
+```js
+export default {
+  activate(atria) {
+    const root = atria.ui.registerWidget();
+    root.textContent = 'Hello';
+  },
+};
+```
+
+In Atria, open **Settings**, **Plugins** and choose **Add from a folder**.
+
+While developing, serve the folder instead so that each new tab loads your latest code:
+
+```sh
+npm run plugin:serve -- path/to/plugin
+```
+
+Then choose **Load a plugin you are developing** and enter `http://localhost:4321/`. If the server is
+not running, Atria uses the last version it loaded.
+
+The folders in [`plugins`](../plugins) are complete examples: Clock uses settings, Bookmarks uses
+permissions, and Quick Notes uses storage.
+
+## Where a plugin runs
+
+Each plugin has its own sandboxed frame, with a normal DOM inside it. It cannot see the page, other
+plugins or extension APIs. It also cannot use `fetch`, `localStorage`, cookies, `eval`, pop-ups or
+files from a network: images, fonts and media must be `data:` or `blob:` URLs. Use the `atria` object
+for everything outside the frame.
+
+The entry is a single ES module and cannot import other files. To use several files or packages,
+bundle them, for example with `esbuild main.ts --bundle --format=esm --outfile=main.js`.
+
+## Lifecycle
+
+The entry module exports an object by default.
+
+- **`activate(atria)`** runs in every tab where the plugin is on. It may return a promise. The plugin
+  counts as started when it finishes, and Atria stops it if that takes longer than 5 seconds, so do
+  not wait for network requests here.
+- **`deactivate()`** is optional. It runs when the plugin is turned off, moved, updated or removed,
+  and has half a second to finish. It does **not** run when the tab closes, so save as you go.
+
+If `activate` throws, the plugin is stopped and the user sees the message in Settings.
+
+## `atria`
+
+All functions that return a promise reject with an `Error` that explains the problem.
+
+### `atria.plugin`, `atria.apiVersion`
+
+The plugin's `id`, `name` and `version`, and the API version Atria provides.
+
+### `atria.ui.registerWidget()`
+
+Shows the plugin on the page and returns the element to render into. A plugin has one widget. Without
+this call it runs invisibly. Atria follows the height of the element.
+
+### `atria.settings.get()`
+
+The current values of the settings in the manifest, with defaults filled in.
+
+### `atria.theme.get()`
+
+`{ scheme, colors }`. `scheme` is `light` or `dark` and describes the **background behind the
+widget**, which can differ from the user's theme. The same colors are available in CSS and update on
+their own:
+
+| Variable           | Use                                |
+| ------------------ | ---------------------------------- |
+| `--atria-ink`      | Text. Already the default.         |
+| `--atria-ink-soft` | Secondary text                     |
+| `--atria-surface`  | A translucent area behind content  |
+| `--atria-line`     | Dividers                           |
+| `--atria-accent`   | Focus and highlights               |
+| `--atria-font`     | Atria's font. Already the default. |
+
+### `atria.storage`
+
+`get(key)`, `set(key, value)`, `remove(key)` and `keys()`. Each plugin has its own storage for JSON
+values, up to 1 MB in total. It survives updates and is deleted when the plugin is removed. `get`
+resolves to `undefined` for a missing key. Keys are up to 128 letters, digits, dots, colons, hyphens
+or underscores and start with a letter or digit.
+
+### `atria.network.fetch(url, { method, headers, body })`
+
+Needs `network`. Resolves to `{ ok, status, headers, body }`, where `body` is text of up to 5 MB.
+Requests carry no cookies and only reach the `hosts` in the manifest.
+
+```js
+const { ok, body } = await atria.network.fetch('https://api.example.com/today');
+if (ok) render(JSON.parse(body));
+```
+
+### `atria.bookmarks.list()`
+
+Needs `bookmarks`. Resolves to `[{ title, url }]` from the bookmarks bar, without folders.
+
+### `atria.links.open(url, { newTab })`
+
+Needs `links`. Opens an `http` or `https` page. It only works in response to a click or key press.
+Normal links do nothing, because a plugin cannot navigate.
+
+### `atria.on(event, listener)`
+
+Returns a function that removes the listener.
+
+| Event      | Data             | When                                                                    |
+| ---------- | ---------------- | ----------------------------------------------------------------------- |
+| `settings` | All values       | The user changed a setting                                              |
+| `theme`    | The theme        | The theme or background changed                                         |
+| `storage`  | `{ key, value }` | A stored value changed in any tab, including by this plugin in this one |
+
+## Compatibility
+
+Within an API version, Atria only adds things. A change that could break a plugin gets a new
+`apiVersion`, and a plugin that asks for a version Atria does not have is refused with a clear message.

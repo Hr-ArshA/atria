@@ -1,0 +1,140 @@
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
+import { loadImage } from '../core/image.ts';
+import { sameJson } from '../core/json.ts';
+import { applyPaint, cachePaint, paintFrom } from '../core/paint.ts';
+import { normalizeSettings, type BackgroundSettings, type Settings } from '../core/settings.ts';
+import { KEYS, onStorageChange, read, update } from '../core/storage.ts';
+import type { PluginTheme } from '../plugin-api/types.ts';
+import { listInstalled, type InstalledPlugin } from '../plugins/registry.ts';
+import { PluginRuntime, type PluginStatus } from '../plugins/runtime.ts';
+
+export type ChangeSettings = (change: (settings: Settings) => Settings) => void;
+
+/** Current settings, shared live with every open tab. Null until the first read finishes. */
+export function useSettings(): [Settings | null, ChangeSettings] {
+  const [settings, setSettings] = useState<Settings | null>(null);
+  const pendingWrites = useRef(0);
+  const unsaved = useRef<((settings: Settings) => Settings)[]>([]);
+
+  useEffect(() => {
+    void read(KEYS.settings).then((stored) => setSettings(normalizeSettings(stored)));
+    return onStorageChange((key, { newValue }) => {
+      // Our own writes echo back late; applying them would make a dragged slider jump.
+      if (key !== KEYS.settings || pendingWrites.current) return;
+      const next = normalizeSettings(newValue);
+      setSettings((current) => (sameJson(current, next) ? current : next));
+    });
+  }, []);
+
+  const change = useCallback<ChangeSettings>((apply) => {
+    setSettings((current) => current && apply(current));
+    unsaved.current.push(apply);
+    // A write that is still waiting for its turn takes this change along, so dragging a slider
+    // does not build up a queue that closing the tab would cut off.
+    if (unsaved.current.length > 1) return;
+    pendingWrites.current += 1;
+    void update(KEYS.settings, (stored) =>
+      unsaved.current.splice(0).reduce((next, each) => each(next), normalizeSettings(stored)),
+    ).finally(() => {
+      pendingWrites.current -= 1;
+    });
+  }, []);
+
+  return [settings, change];
+}
+
+/** Applies theme and background to the document, and follows the system theme and the clock. */
+export function usePaint(settings: Settings | null, onPainted: () => void): void {
+  useLayoutEffect(() => {
+    if (!settings) return;
+    const paint = paintFrom(settings);
+    const apply = () => {
+      applyPaint(paint);
+      onPainted();
+    };
+    apply();
+    cachePaint(paint);
+
+    const system = matchMedia('(prefers-color-scheme: dark)');
+    const clock = setInterval(apply, 5 * 60_000);
+    system.addEventListener('change', apply);
+    return () => {
+      clearInterval(clock);
+      system.removeEventListener('change', apply);
+    };
+  }, [settings, onPainted]);
+}
+
+/** Object URL of the background image, or null while there is none to show. */
+export function useBackgroundImage({ kind, imageId }: BackgroundSettings): string | null {
+  const [url, setUrl] = useState<string | null>(null);
+  useEffect(() => {
+    if (kind !== 'image' || !imageId) return;
+    let objectUrl: string | undefined;
+    let cancelled = false;
+    loadImage(imageId).then(
+      (blob) => {
+        if (!blob || cancelled) return;
+        objectUrl = URL.createObjectURL(blob);
+        setUrl(objectUrl);
+      },
+      (error: unknown) => console.error('The background image could not be loaded.', error),
+    );
+    return () => {
+      cancelled = true;
+      if (objectUrl) URL.revokeObjectURL(objectUrl);
+      setUrl(null);
+    };
+  }, [kind, imageId]);
+  return url;
+}
+
+export interface Plugins {
+  installed: InstalledPlugin[];
+  status: Record<string, PluginStatus>;
+}
+
+/** Keeps running plugins in step with storage. The slots must exist before this mounts. */
+export function usePlugins(): Plugins & { repaint: () => void } {
+  const [installed, setInstalled] = useState<InstalledPlugin[]>([]);
+  const [status, setStatus] = useState<Record<string, PluginStatus>>({});
+  const runtime = useRef<PluginRuntime>(null);
+
+  useEffect(() => {
+    const current = new PluginRuntime({
+      slot: (placement) => document.querySelector<HTMLElement>(`[data-slot="${placement}"]`)!,
+      theme: readPluginTheme,
+      onStatus: (id, next) =>
+        setStatus(({ [id]: _previous, ...rest }) => (next ? { ...rest, [id]: next } : rest)),
+    });
+    runtime.current = current;
+    const refresh = async () => {
+      const plugins = await listInstalled();
+      setInstalled(plugins);
+      await current.sync(plugins);
+    };
+    void refresh();
+    return onStorageChange((key) => {
+      if (key === KEYS.plugins) void refresh();
+    });
+  }, []);
+
+  const repaint = useCallback(() => runtime.current?.broadcastTheme(), []);
+  return { installed, status, repaint };
+}
+
+/** Plugins sit on the background, so they get the colors that are readable there. */
+function readPluginTheme(): PluginTheme {
+  const style = getComputedStyle(document.documentElement);
+  const color = (name: string) => style.getPropertyValue(name).trim();
+  return {
+    scheme: document.documentElement.dataset.ground === 'dark' ? 'dark' : 'light',
+    colors: {
+      ink: color('--ground-ink'),
+      inkSoft: color('--ground-ink-soft'),
+      surface: color('--ground-surface'),
+      line: color('--ground-line'),
+      accent: color('--ground-accent'),
+    },
+  };
+}

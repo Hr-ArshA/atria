@@ -1,0 +1,302 @@
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+html {
+  background: var(--wall-bottom);
+}
+html[data-background='color'],
+html[data-background='image'] {
+  background: var(--background-color);
+}
+body {
+  margin: 0;
+  color: var(--ink);
+  font: 400 16px/1.45 var(--atria-font);
+  -webkit-font-smoothing: antialiased;
+}
+button,
+input,
+select {
+  color: inherit;
+  font: inherit;
+}
+button,
+summary,
+label {
+  cursor: pointer;
+}
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+/* Background */
+.background,
+.background-image,
+.background-veil {
+  position: fixed;
+  inset: 0;
+}
+.background {
+  z-index: -1;
+}
+.background-image {
+  animation: appear 240ms ease-out;
+}
+.background-veil {
+  background: var(--veil);
+}
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}
+
+/* Half the width and height of the opening. The search bar fits inside it. */
+.open-sky {
+  --w: clamp(150px, 39vw, 560px);
+  --h: clamp(130px, 33vh, 340px);
+  --l: calc(50% - var(--w));
+  --r: calc(50% + var(--w));
+  --t: calc(50% - var(--h));
+  --b: calc(50% + var(--h));
+  /* Shows through the hairlines where two walls meet. */
+  background: var(--wall-top);
+}
+/* Every wall is lit by the sky where it meets the opening. */
+.wall {
+  --lit: color-mix(in oklab, var(--wall), var(--sky-low) var(--spill));
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(var(--toward), var(--wall), var(--lit) var(--reach));
+}
+.wall-top {
+  --wall: var(--wall-top);
+  --toward: to bottom;
+  --reach: var(--t);
+  clip-path: polygon(0 0, 100% 0, var(--r) var(--t), var(--l) var(--t));
+}
+.wall-right {
+  --wall: var(--wall-right);
+  --toward: to left;
+  --reach: var(--l);
+  clip-path: polygon(100% 0, 100% 100%, var(--r) var(--b), var(--r) var(--t));
+}
+.wall-bottom {
+  --wall: var(--wall-bottom);
+  --toward: to top;
+  --reach: var(--t);
+  clip-path: polygon(0 100%, 100% 100%, var(--r) var(--b), var(--l) var(--b));
+}
+.wall-left {
+  --wall: var(--wall-left);
+  --toward: to right;
+  --reach: var(--l);
+  clip-path: polygon(0 0, 0 100%, var(--l) var(--b), var(--l) var(--t));
+}
+.sky {
+  position: absolute;
+  inset: var(--t) var(--l);
+  background: linear-gradient(in oklab, var(--sky-high), var(--sky-low));
+}
+
+/* Layout: the search bar stays in the exact middle whatever surrounds it. */
+.page {
+  min-height: 100dvh;
+  padding: 24px;
+  display: grid;
+  grid-template-columns: min(560px, 100%);
+  grid-template-rows: minmax(min-content, 1fr) auto minmax(min-content, 1fr);
+  justify-content: center;
+}
+.slot {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  color: var(--ground-ink);
+}
+.slot-above,
+.slot-below {
+  align-items: center;
+}
+.slot-above {
+  justify-content: end;
+  padding-bottom: 28px;
+}
+.slot-below {
+  padding-top: 28px;
+}
+.slot-top-left,
+.slot-top-right,
+.slot-bottom-left,
+.slot-bottom-right {
+  position: fixed;
+  max-width: calc(50vw - 32px);
+}
+.slot-top-left,
+.slot-top-right {
+  top: 24px;
+}
+.slot-bottom-left,
+.slot-bottom-right {
+  bottom: 24px;
+}
+.slot-top-left,
+.slot-bottom-left {
+  left: 24px;
+}
+.slot-top-right,
+.slot-bottom-right {
+  right: 24px;
+  align-items: end;
+}
+/* Leaves room for the settings button. */
+.slot-bottom-right {
+  bottom: 76px;
+}
+
+/* Hidden until the plugin shows a widget, but kept rendered so it can measure itself. */
+.plugin-frame {
+  display: block;
+  max-width: 100%;
+  height: 0;
+  border: 0;
+  background: transparent;
+  position: absolute;
+  visibility: hidden;
+}
+.plugin-frame.is-visible {
+  position: static;
+  visibility: visible;
+}
+
+/* Search */
+.search {
+  position: relative;
+  display: flex;
+  align-items: center;
+  height: 60px;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--surface) 90%, transparent);
+  box-shadow: 0 18px 40px -22px rgb(20 14 50 / 0.5);
+  transition: background-color 160ms ease-out;
+}
+.search:focus-within {
+  background: var(--surface);
+}
+.search-input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  padding: 0 8px 0 22px;
+  border: 0;
+  background: none;
+  font-size: 19px;
+  text-overflow: ellipsis;
+  /* The whole bar brightens instead, and the caret shows where typing goes. */
+  outline: none;
+  caret-color: var(--accent);
+}
+.search-input::placeholder {
+  color: var(--ink-soft);
+  opacity: 1;
+}
+.search-submit {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin-right: 8px;
+  border: 0;
+  border-radius: 3px;
+  background: none;
+  color: var(--accent);
+  transition: opacity 160ms ease-out;
+}
+.search-submit:hover {
+  background: var(--surface-sunk);
+}
+.search-submit:disabled {
+  opacity: 0;
+  pointer-events: none;
+}
+.search-error {
+  position: absolute;
+  top: 100%;
+  inset-inline: 0;
+  margin: 8px 0 0;
+  padding: 10px 22px;
+  border-radius: 4px;
+  background: var(--surface);
+  color: var(--danger);
+}
+
+/* Settings button */
+.settings-button {
+  position: fixed;
+  right: 20px;
+  bottom: 20px;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  color: var(--ground-ink-soft);
+  transition:
+    opacity 160ms ease-out,
+    background-color 160ms ease-out;
+}
+.settings-button:hover {
+  background: var(--ground-surface);
+  color: var(--ground-ink);
+}
+.settings-button:focus-visible {
+  outline-color: var(--ground-accent);
+}
+.settings-button[data-quiet='true']:not(:hover, :focus-visible) {
+  opacity: 0;
+}
+
+/* Small windows: everything joins one column and the page scrolls if it has to. */
+@media (max-width: 760px), (max-height: 520px) {
+  .open-sky {
+    --w: max(39vw, min(292px, 50vw - 12px));
+  }
+  .page {
+    grid-template-rows: none;
+    align-content: center;
+    padding-bottom: 72px;
+  }
+  .slot-top-left,
+  .slot-top-right,
+  .slot-bottom-left,
+  .slot-bottom-right {
+    position: static;
+    max-width: 100%;
+    align-items: center;
+  }
+  .slot:has(.is-visible) {
+    padding-block: 12px;
+  }
+  .slot:not(:has(.is-visible)) {
+    padding: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+    animation: none !important;
+  }
+}
