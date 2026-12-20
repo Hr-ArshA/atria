@@ -144,6 +144,18 @@ for (const edition of ['firefox', 'firefox-store']) {
           assert.match(await firefox.run('return document.body.innerText;'), /[۰-۹]:[۰-۹]{2}/);
         }),
       );
+      // Persian digits reach beyond their line, which must not give the clock a scrollbar.
+      await firefox.inFrame(frame('clock'), async () => {
+        const scrollsBy = `const { scrollHeight, clientHeight } = document.documentElement;
+          return scrollHeight - clientHeight;`;
+        await retry(async () => assert.equal(await firefox.run(scrollsBy), 0));
+        // A widget that is taller than any frame can be still scrolls.
+        const grow = `const tall = document.createElement('div');
+          tall.style.height = '900px';
+          document.getElementById('root').append(tall);`;
+        await firefox.run(grow);
+        await retry(async () => assert.ok((await firefox.run<number>(scrollsBy)) > 400));
+      });
 
       await firefox.type('.search-input', `localhost:${PORT}/page${ENTER}`);
       await retry(async () => {

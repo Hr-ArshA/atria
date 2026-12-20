@@ -17,6 +17,9 @@ body {
 }
 #root {
   display: flow-root;
+  /* Letters of some fonts reach beyond their line, which would add a scrollbar to the frame. Widgets
+     that are taller than a frame can be still scroll, because this element is as tall as they are. */
+  overflow-y: clip;
 }
 button,
 input,
