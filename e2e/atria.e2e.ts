@@ -602,6 +602,118 @@ test('widgets are reordered by dragging and with the keyboard', async () => {
   await fresh.close();
 });
 
+test('widgets can be put anywhere and stay clear of the search bar', async () => {
+  const page = await openTab();
+  await page.evaluate(() => chrome.storage.local.clear());
+  await openSettings(page, 'Plugins');
+  assert.equal(await page.getByRole('button', { name: 'Arrange widgets' }).count(), 0);
+  for (const name of ['Clock', 'Quick Notes']) await addBundled(page, name);
+  await page.getByRole('button', { name: 'Arrange widgets' }).click();
+  await page.locator('dialog.panel').waitFor({ state: 'detached' });
+
+  const frame = (id: string) =>
+    page.locator(`[data-slot=free] iframe[data-plugin=${id}].is-visible`);
+  const handle = (name: string) => page.getByRole('button', { name: `Move ${name}`, exact: true });
+  const rect = async (locator: ReturnType<Page['locator']>) => (await locator.boundingBox())!;
+  const near = (a: number, b: number, what: string) =>
+    assert.ok(Math.abs(a - b) < 2, `${what}: ${a} instead of ${b}`);
+  const drag = async (name: string, left: number, top: number) => {
+    const from = await rect(handle(name));
+    await page.mouse.move(from.x + 20, from.y + 20);
+    await page.mouse.down();
+    await page.mouse.move(left + 60, top + 60, { steps: 6 });
+    await page.mouse.move(left + 20, top + 20, { steps: 4 });
+  };
+
+  await handle('Quick Notes').waitFor();
+  await page.frameLocator('iframe[data-plugin=quick-notes]').getByRole('textbox').waitFor();
+  await drag('Quick Notes', 1000, 120);
+  await shoot(page, '18-arranging');
+  await page.mouse.up();
+  await frame('quick-notes').waitFor();
+  const notes = await rect(frame('quick-notes'));
+  near(notes.x, 1000, 'left');
+  near(notes.y, 120, 'top');
+
+  // Dropped on the search bar, so it goes to the nearer side of it.
+  await drag('Quick Notes', 600, 430);
+  await page.mouse.up();
+  const bar = await rect(page.locator('.search'));
+  near((await rect(handle('Quick Notes'))).y, bar.y + bar.height + 16, 'below the search bar');
+
+  // The arrow keys move it too, and past the search bar.
+  await handle('Quick Notes').focus();
+  await page.keyboard.press('ArrowUp');
+  await page.waitForFunction(
+    (top) =>
+      document.querySelector('[data-plugin=quick-notes]')!.getBoundingClientRect().bottom < top,
+    bar.y,
+  );
+  await page.keyboard.press('Shift+ArrowLeft');
+  await page.keyboard.press('ArrowLeft');
+  await waitForStored(page, 'plugins', (plugins) => plugins[1]?.position?.x < 0.5);
+  await page.waitForTimeout(300);
+  const placed = await rect(frame('quick-notes'));
+  near(placed.x, 600 - 72, 'after the arrow keys');
+  assert.equal(await page.evaluate(() => document.activeElement?.ariaLabel), 'Move Quick Notes');
+  await page.getByRole('button', { name: 'Done' }).click();
+  await page.locator('dialog.arrange').waitFor({ state: 'detached' });
+  assert.deepEqual(await rect(frame('quick-notes')), placed, 'nothing jumps at the end');
+  // The widget can be used where it is now.
+  const note = page.frameLocator('iframe[data-plugin=quick-notes]').getByRole('textbox');
+  await note.click();
+  await note.fill('Moved');
+  await shoot(page, '19-arranged');
+
+  // A window of another size keeps it inside and off the search bar.
+  for (const [width, height] of [
+    [1000, 560],
+    [800, 1000],
+    [1900, 1000],
+  ] as const) {
+    await page.setViewportSize({ width, height });
+    await page.waitForTimeout(150);
+    const [widget, search] = [
+      await rect(frame('quick-notes')),
+      await rect(page.locator('.search')),
+    ];
+    assert.ok(widget.x >= 0 && widget.x + widget.width <= width, `${width}: inside`);
+    assert.ok(widget.y >= 0 && widget.y + widget.height <= height, `${height}: inside`);
+    assert.ok(
+      widget.y + widget.height <= search.y ||
+        widget.y >= search.y + search.height ||
+        widget.x + widget.width <= search.x ||
+        widget.x >= search.x + search.width,
+      `${width}x${height}: off the search bar`,
+    );
+  }
+  // Small windows put it in their one column.
+  await page.setViewportSize({ width: 390, height: 780 });
+  await page.waitForTimeout(150);
+  const column = await rect(frame('quick-notes'));
+  near(column.x + column.width / 2, 195, 'centered in the column');
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.close();
+
+  const fresh = await openTab();
+  const again = fresh.locator('[data-slot=free] iframe[data-plugin=quick-notes].is-visible');
+  await again.waitFor();
+  await fresh.waitForTimeout(200);
+  near((await rect(again)).x, placed.x, 'in a new tab');
+  // One of the fixed places takes it back.
+  await openSettings(fresh, 'Plugins');
+  await fresh.getByLabel('Options for Quick Notes').click();
+  const select = fresh
+    .getByRole('listitem')
+    .filter({ hasText: 'Quick Notes' })
+    .getByLabel('Position');
+  assert.equal(await select.inputValue(), 'free');
+  await select.selectOption('top-left');
+  await fresh.locator('[data-slot=top-left] iframe[data-plugin=quick-notes]').waitFor();
+  await fresh.evaluate(() => chrome.storage.local.clear());
+  await fresh.close();
+});
+
 test('the language can be changed and turns the interface around', async () => {
   const page = await openTab();
   await page.evaluate(() => chrome.storage.local.clear());

@@ -90,8 +90,12 @@ export function PluginItem({ plugin, status, onReview, handle, style, dragged }:
           <Select
             label={t('place')}
             value={placementOf(plugin)}
-            options={PLACEMENTS.map((value) => ({ value, label: t(`place.${value}`) }))}
-            onChange={(placement) => void setPlacement(id, placement)}
+            options={(plugin.position ? (['free', ...PLACEMENTS] as const) : PLACEMENTS).map(
+              (value) => ({ value, label: t(`place.${value}`) }),
+            )}
+            onChange={(place) => {
+              if (place !== 'free') void setPlacement(id, place);
+            }}
           />
         )}
         <PluginConfig id={id} fields={manifest.settings} source={plugin.manifest} />

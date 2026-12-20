@@ -7,6 +7,7 @@ import { normalizeSettings, type BackgroundSettings, type Settings } from '../co
 import { KEYS, onStorageChange, read, update } from '../core/storage.ts';
 import type { PluginTheme } from '../plugin-api/types.ts';
 import { listInstalled, type InstalledPlugin } from '../plugins/registry.ts';
+import { FreeLayout } from './free-layout.ts';
 import { PluginRuntime, type PluginStatus } from '../plugins/runtime.ts';
 
 export type ChangeSettings = (change: (settings: Settings) => Settings) => void;
@@ -106,8 +107,11 @@ export function usePlugins(
   const runtime = useRef<PluginRuntime>(null);
 
   useEffect(() => {
+    const slot = (place: string) => document.querySelector<HTMLElement>(`[data-slot="${place}"]`)!;
+    const layout = new FreeLayout(slot('free'), document.querySelector<HTMLElement>('.search')!);
     const current = new PluginRuntime({
-      slot: (placement) => document.querySelector<HTMLElement>(`[data-slot="${placement}"]`)!,
+      slot,
+      place: (frame, position) => layout.place(frame, position),
       theme: readPluginTheme,
       onStatus: (id, next) =>
         setStatus(({ [id]: _previous, ...rest }) => (next ? { ...rest, [id]: next } : rest)),

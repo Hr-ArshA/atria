@@ -11,8 +11,10 @@ import {
   setConfigValue,
   setEnabled,
   setPlacement,
+  setPosition,
   uninstall,
 } from '../src/plugins/registry.ts';
+import { placementOf } from '../src/plugins/runtime.ts';
 import { readPackage, type PluginPackage } from '../src/plugins/sources.ts';
 import type { NetworkResponse } from '../src/plugin-api/types.ts';
 
@@ -67,6 +69,21 @@ test('the order can be changed and survives an update', async () => {
   await install(pkg('c', { version: '2.0.0' }), FOLDER);
   await move('gone', 0);
   assert.equal(await ids(), 'acb');
+});
+
+test('a widget has either a free position or a fixed place', async () => {
+  const plugin = async () => (await listInstalled())[0]!;
+  await install(pkg('a'), FOLDER);
+  await setPlacement('a', 'top-left');
+  await setPosition('a', { x: 0.25, y: 1 });
+  await install(pkg('a', { version: '2.0.0' }), FOLDER);
+  assert.deepEqual((await plugin()).position, { x: 0.25, y: 1 });
+  assert.equal(placementOf(await plugin()), 'free');
+  // Versions of Atria that only know fixed places still find one.
+  assert.equal((await plugin()).placement, 'top-left');
+  await setPlacement('a', 'bottom-right');
+  assert.equal('position' in (await plugin()), false);
+  assert.equal(placementOf(await plugin()), 'bottom-right');
 });
 
 test('removing a plugin deletes everything of its own and nothing else', async () => {

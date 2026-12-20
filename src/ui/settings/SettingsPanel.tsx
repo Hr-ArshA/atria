@@ -17,11 +17,13 @@ interface Props {
   onChange: ChangeSettings;
   plugins: InstalledPlugin[];
   pluginStatus: Record<string, PluginStatus>;
+  onArrange: () => void;
   onClose: () => void;
 }
 
 /** A modal dialog without a backdrop, so every change is visible on the page behind it. */
-export function SettingsPanel({ settings, onChange, plugins, pluginStatus, onClose }: Props) {
+export function SettingsPanel(props: Props) {
+  const { settings, onChange, plugins, pluginStatus, onArrange, onClose } = props;
   const dialog = useRef<HTMLDialogElement>(null);
   const [tab, setTab] = useState<(typeof TABS)[number]>('appearance');
   /** Whether the button of the current click went down beside the panel. */
@@ -64,7 +66,9 @@ export function SettingsPanel({ settings, onChange, plugins, pluginStatus, onClo
         </header>
         {tab === 'appearance' && <AppearanceTab settings={settings} onChange={onChange} />}
         {tab === 'search' && <SearchTab search={settings.search} onChange={onChange} />}
-        {tab === 'plugins' && <PluginsTab plugins={plugins} status={pluginStatus} />}
+        {tab === 'plugins' && (
+          <PluginsTab plugins={plugins} status={pluginStatus} onArrange={onArrange} />
+        )}
         {tab === 'backup' && <BackupTab />}
       </div>
     </dialog>

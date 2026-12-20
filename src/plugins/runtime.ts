@@ -5,7 +5,7 @@ import type { HostMessage, InitMessage, PluginMessage } from '../plugin-api/prot
 import type { Placement, PluginTheme } from '../plugin-api/types.ts';
 import { handleRequest } from './broker.ts';
 import { localizeManifest, resolveConfig, WIDGET_WIDTH } from './manifest.ts';
-import { load, type InstalledPlugin, type LoadedPlugin } from './registry.ts';
+import { load, type FreePosition, type InstalledPlugin, type LoadedPlugin } from './registry.ts';
 
 export type PluginStatus =
   { state: 'running' } | { state: 'needs-approval' } | { state: 'failed'; message: string };
@@ -24,13 +24,17 @@ interface Running {
 }
 
 interface Options {
-  slot(placement: Placement): HTMLElement;
+  slot(place: Placement | 'free'): HTMLElement;
+  /** Called for widgets in the slot `free`, after they were added and whenever the list changes. */
+  place(frame: HTMLElement, position: FreePosition): void;
   theme(): PluginTheme;
   onStatus(id: string, status: PluginStatus | null): void;
 }
 
-export const placementOf = (plugin: InstalledPlugin): Placement =>
-  plugin.placement ?? plugin.manifest.widget?.placement ?? 'above-search';
+export const placementOf = (plugin: InstalledPlugin): Placement | 'free' =>
+  plugin.position
+    ? 'free'
+    : (plugin.placement ?? plugin.manifest.widget?.placement ?? 'above-search');
 
 /**
  * Runs each enabled plugin in its own sandboxed frame and keeps the frames in step with the list
@@ -115,6 +119,7 @@ export class PluginRuntime {
       const current = this.#running.get(id);
       if (current?.signature === signature) {
         current.frame.style.order = String(order);
+        if (installed.position) this.#options.place(current.frame, installed.position);
         return;
       }
       await this.#stop(id);
@@ -229,6 +234,7 @@ export class PluginRuntime {
       },
     });
     this.#options.slot(placementOf(installed)).append(frame);
+    if (installed.position) this.#options.place(frame, installed.position);
   }
 }
 
