@@ -26,7 +26,8 @@ of a release, never the other ones: see [edition.d.ts](../src/edition.d.ts) for 
 >
 > Atria asks for access to your bookmarks only if you add the Bookmarks plugin, and gives it back when you remove the plugin.
 
-**Screenshots:** `screenshot-1-start.png` to `screenshot-5-appearance.png`, in that order
+**Screenshots:** `screenshot-1-start.png` to `screenshot-6-consent.png`, in that order. The Chrome Web
+Store takes five, so leave out the last one there. `npm run screenshots` takes them again.
 
 **Privacy policy:** [PRIVACY.md](../PRIVACY.md)
 

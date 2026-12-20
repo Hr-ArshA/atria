@@ -5,7 +5,7 @@
 Atria is a minimal, extensible browser start page. Out of the box it is a background and a search
 bar. Everything else is a plugin that you choose to add.
 
-![The default Atria page: a search bar in an opening to the sky](docs/screenshot.png)
+![Atria with a clock, bookmarks and a note around the search bar, in an opening to the sky](docs/screenshot.png)
 
 An atrium is a room that is open to the sky. The default background is the view up through one, and
 its sky changes with the time of day.
@@ -62,6 +62,7 @@ npm run dev         # rebuild dist/chromium on every change, then reload the tab
 npm run check       # formatting, types and unit tests
 npm run test:e2e    # drives the built extension in Chromium, Chrome or Edge (CHROMIUM_PATH to choose which)
 npm run test:firefox # drives both editions in Firefox (FIREFOX_PATH to choose which)
+npm run screenshots # takes the pictures in docs and store again
 ```
 
 Browser tests need Chromium, Google Chrome or Microsoft Edge 126 or later, and Firefox 154 or later. Install Playwright's Chromium with
