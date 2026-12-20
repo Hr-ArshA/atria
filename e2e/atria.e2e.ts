@@ -629,8 +629,24 @@ test('widgets can be put anywhere and stay clear of the search bar', async () =>
   await page.frameLocator('iframe[data-plugin=quick-notes]').getByRole('textbox').waitFor();
   await drag('Quick Notes', 1000, 120);
   await shoot(page, '18-arranging');
+  // A widget can grow at any time, also while it is being dragged.
+  const tall = { minHeight: '200px' };
+  await page
+    .frameLocator('iframe[data-plugin=quick-notes]')
+    .getByRole('textbox')
+    .evaluate((field, style) => Object.assign(field.style, style), tall);
+  await page.waitForFunction(
+    () => document.querySelector<HTMLElement>('[data-plugin=quick-notes]')!.offsetHeight > 200,
+  );
   await page.mouse.up();
+  await waitForStored(page, 'plugins', (plugins) => plugins[1]?.position);
+  const { position } = ((await stored(page, 'plugins')) as { position: { y: number } }[])[1]!;
+  near(position.y * (900 - 206), 120, 'saved with the height it has now');
   await frame('quick-notes').waitFor();
+  await page.waitForFunction(
+    () => document.querySelector<HTMLElement>('[data-slot=free] iframe')!.offsetHeight > 50,
+  );
+  await page.waitForTimeout(100);
   const notes = await rect(frame('quick-notes'));
   near(notes.x, 1000, 'left');
   near(notes.y, 120, 'top');

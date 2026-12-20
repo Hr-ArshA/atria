@@ -4,7 +4,7 @@ import { t } from '../core/i18n.ts';
 import { sameJson } from '../core/json.ts';
 import { localizeManifest } from '../plugins/manifest.ts';
 import { setPosition, type InstalledPlugin } from '../plugins/registry.ts';
-import { keepClear, pageSize, positionOf, type Rect } from './free-layout.ts';
+import { keepClear, pageSize, positionOf, type Rect, type Size } from './free-layout.ts';
 
 interface Props {
   plugins: InstalledPlugin[];
@@ -62,12 +62,14 @@ export function Arrange({ plugins, onClose }: Props) {
     clearTimeout(unsaved.current.get(id));
     unsaved.current.delete(id);
     const rect = moved.current.get(id);
-    if (rect) void setPosition(id, positionOf(rect, pageSize())).catch(console.error);
+    if (!rect) return;
+    const position = positionOf({ ...rect, ...sizeOf(id, rect) }, pageSize());
+    void setPosition(id, position).catch(console.error);
   };
 
   const moveTo = (id: string, box: Rect, left: number, top: number) => {
     const search = document.querySelector('.search')!.getBoundingClientRect();
-    moved.current.set(id, keepClear({ ...box, left, top }, pageSize(), search));
+    moved.current.set(id, keepClear({ ...sizeOf(id, box), left, top }, pageSize(), search));
   };
 
   const onKeyDown = (event: KeyboardEvent, id: string, box: Rect) => {
@@ -147,6 +149,17 @@ export function Arrange({ plugins, onClose }: Props) {
 }
 
 const ENDS = ['pointerup', 'pointercancel', 'lostpointercapture'] as const;
+
+const frameOf = (id: string) =>
+  document.querySelector<HTMLElement>(`.plugin-frame.is-visible[data-plugin="${id}"]`);
+
+/** The current size, because a widget can grow at any time. While it starts it has none. */
+function sizeOf(id: string, { width, height }: Size): Size {
+  const frame = frameOf(id);
+  return frame?.offsetHeight
+    ? { width: frame.offsetWidth, height: frame.offsetHeight }
+    : { width, height };
+}
 
 /**
  * Where the visible widgets are. Those that were moved are put in their new place first, whatever
