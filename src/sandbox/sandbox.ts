@@ -1,3 +1,4 @@
+import { included } from 'atria:included-plugins';
 import type { HostMessage, InitMessage, PluginMessage } from '../plugin-api/protocol.ts';
 import {
   API_VERSION,
@@ -104,9 +105,10 @@ async function start(port: MessagePort, init: InitMessage): Promise<void> {
   };
 
   applyTheme(theme);
-  const url = URL.createObjectURL(new Blob([init.code], { type: 'text/javascript' }));
   try {
-    const module = (await import(url)) as { default?: AtriaPlugin };
+    const module: { default?: AtriaPlugin } = globalThis.STORE_EDITION
+      ? await included[init.plugin.id]!()
+      : await importCode(init.code);
     if (typeof module.default?.activate !== 'function') {
       throw new Error('The entry file must export default an object with an activate function.');
     }
@@ -115,6 +117,13 @@ async function start(port: MessagePort, init: InitMessage): Promise<void> {
     send({ type: 'ready' });
   } catch (error) {
     fail(error);
+  }
+}
+
+async function importCode(code: string): Promise<object> {
+  const url = URL.createObjectURL(new Blob([code], { type: 'text/javascript' }));
+  try {
+    return await import(url);
   } finally {
     URL.revokeObjectURL(url);
   }

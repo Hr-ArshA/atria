@@ -54,7 +54,7 @@ the browser. Then tick all three certifications.
 
 **Test instructions**
 
-> No account is needed. Open a new tab. The settings button is at the bottom right. Under Plugins, add Clock, Bookmarks or Quick Notes. Each one runs from the package inside a sandboxed iframe without network access; newtab.js passes it the code from plugins/<name>/main.js.
+> No account is needed. Open a new tab. The settings button is at the bottom right. Under Plugins, add Clock, Bookmarks or Quick Notes. Each one is part of sandbox.js and runs in its own sandboxed iframe without network access.
 
 ## addons.mozilla.org
 
@@ -69,6 +69,6 @@ Upload `atria-<version>-firefox-store.zip`. Choose **On this site**, and Firefox
 >
 > Build (Linux, Node.js 24, npm 11): `npm ci && npm run build:store`. The result is in dist/firefox-store and matches the package.
 >
-> The included plugins are files in the package (plugins/<name>/main.js). Each one runs in its own sandboxed iframe whose policy blocks all network access. That page imports the code through a blob: URL because a sandboxed page has an opaque origin and cannot import package files. No code is loaded from outside the package. sandbox.html repeats the policy in a meta element because Firefox does not apply the manifest's sandbox policy when the iframe also has a sandbox attribute.
+> The included plugins are built into sandbox.js from plugins/<name>/main.js in the source. Each one runs in its own sandboxed iframe whose policy blocks all network access. No code is loaded from outside the package. sandbox.html repeats the policy in a meta element because Firefox does not apply the manifest's sandbox policy when the iframe also has a sandbox attribute.
 >
 > Searches use browser.search.query with the default engine. Nothing is collected, so data_collection_permissions is "none".

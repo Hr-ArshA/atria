@@ -18,6 +18,11 @@ if (!['chromium', 'firefox', 'e2e'].includes(target)) throw new Error(`Unknown t
 const out = `dist/${target}${store ? '-store' : ''}`;
 const readJson = async (path) => JSON.parse(await readFile(path, 'utf8'));
 
+// Bundled plugins are whatever folders exist, so the core never names one of them.
+const plugins = (await readdir('plugins', { withFileTypes: true }))
+  .filter((entry) => entry.isDirectory())
+  .map(({ name }) => name);
+
 async function writeStaticFiles() {
   const { version } = await readJson('package.json');
   const manifest = { ...(await readJson('src/manifest.json')), version };
@@ -48,25 +53,51 @@ async function writeStaticFiles() {
       /connect-src [^;]+/,
       "connect-src 'self'",
     );
+    policy.sandbox = withoutBlobScripts(policy.sandbox);
   }
 
   await writeFile(`${out}/manifest.json`, JSON.stringify(manifest, null, 2));
   await cp('src/newtab.html', `${out}/newtab.html`);
-  await cp('src/sandbox/sandbox.html', `${out}/sandbox.html`);
+  const sandbox = await readFile('src/sandbox/sandbox.html', 'utf8');
+  await writeFile(`${out}/sandbox.html`, store ? withoutBlobScripts(sandbox) : sandbox);
   await cp('assets/icons', `${out}/icons`, { recursive: true });
   await cp('node_modules/@fontsource-variable/jost/LICENSE', `${out}/fonts/LICENSE`);
   await cp('plugins', `${out}/plugins`, { recursive: true });
 
-  // Bundled plugins are whatever folders exist, so the core never names one of them.
-  const folders = (await readdir('plugins', { withFileTypes: true })).filter((e) =>
-    e.isDirectory(),
-  );
-  for (const { name } of folders) {
-    const { id } = await readJson(`plugins/${name}/plugin.json`);
+  for (const name of plugins) {
+    const { id, entry } = await readJson(`plugins/${name}/plugin.json`);
     if (id !== name) throw new Error(`plugins/${name} must use its folder name as its id.`);
+    if (store) await rm(`${out}/plugins/${name}/${entry}`);
   }
-  await writeFile(`${out}/plugins/index.json`, JSON.stringify(folders.map(({ name }) => name)));
+  await writeFile(`${out}/plugins/index.json`, JSON.stringify(plugins));
 }
+
+/** The store edition never runs code from a blob, because its plugins are part of the sandbox. */
+function withoutBlobScripts(/** @type {string} */ text) {
+  const result = text.replace("script-src 'self' blob:", "script-src 'self'");
+  if (result === text) throw new Error('The sandbox policy has changed. Update this build step.');
+  return result;
+}
+
+/** @type {esbuild.Plugin} */
+const includedPlugins = {
+  name: 'included-plugins',
+  setup(build) {
+    build.onResolve({ filter: /^atria:included-plugins$/ }, ({ path }) => ({
+      path,
+      namespace: 'atria',
+    }));
+    build.onLoad({ filter: /.*/, namespace: 'atria' }, async () => {
+      const entries = await Promise.all(
+        (store ? plugins : []).map(async (name) => {
+          const { entry } = await readJson(`plugins/${name}/plugin.json`);
+          return `${JSON.stringify(name)}: () => import('./plugins/${name}/${entry}')`;
+        }),
+      );
+      return { contents: `export const included = { ${entries.join(', ')} };`, resolveDir: '.' };
+    });
+  },
+};
 
 await rm(out, { recursive: true, force: true });
 await mkdir(out, { recursive: true });
@@ -87,6 +118,7 @@ const options = {
   jsxImportSource: 'preact',
   minify: !watch,
   define: { 'globalThis.STORE_EDITION': String(store) },
+  plugins: [includedPlugins],
   logLevel: 'info',
 };
 /** @type {esbuild.BuildOptions} */

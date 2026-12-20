@@ -12,7 +12,7 @@ const NOTES = `No account is needed. Open a new tab. The settings button is at t
 
 Build (Linux, Node.js 24, npm 11): npm ci && npm run build:store. The result is in dist/firefox-store.
 
-Each plugin is a file in the package (plugins/<name>/main.js) and runs in a sandboxed iframe without network access. The sandbox imports it through a blob: URL because its opaque origin cannot import package files. No code is loaded from outside the package.`;
+The included plugins are built into sandbox.js from plugins/<name>/main.js in the source. Each one runs in its own sandboxed iframe without network access. No code is loaded from outside the package.`;
 
 const {
   AMO_JWT_ISSUER: issuer,

@@ -26,5 +26,13 @@ for (const target of ['chromium', 'firefox']) {
     ]) {
       assert.ok(!page.includes(leftover), leftover);
     }
+
+    // The plugins are part of the sandbox, so it needs neither blob: scripts nor import().
+    const sandbox = read('sandbox.js');
+    assert.doesNotMatch(sandbox, /\bimport\(|createObjectURL/);
+    assert.match(sandbox, /Quick notes|textarea/);
+    const policy = manifest.content_security_policy.sandbox;
+    assert.match(policy, /script-src 'self';/);
+    assert.ok(read('sandbox.html').includes(policy.replace(/^sandbox [^;]+; /, '')));
   });
 }

@@ -42,16 +42,22 @@ export async function readPackage(read: FileReader): Promise<PluginPackage> {
   if (!result.ok) throw new PackageError(result.errors.join('\n'));
   const { manifest } = result;
 
-  const codeFile = await read(manifest.entry);
-  if (!codeFile) throw new PackageError(`The entry file ${manifest.entry} is missing.`);
-  checkSize(codeFile, LIMITS.code, manifest.entry);
-  const code = await codeFile.text();
+  const code = await readCode(read, manifest.entry);
   if (!manifest.icon) return { manifest, code };
 
   const iconFile = await read(manifest.icon);
   if (!iconFile) throw new PackageError(`The icon ${manifest.icon} is missing.`);
   checkSize(iconFile, LIMITS.icon, manifest.icon);
   return { manifest, code, icon: await toDataUri(iconFile, manifest.icon) };
+}
+
+async function readCode(read: FileReader, entry: string): Promise<string> {
+  // The store edition has its plugins built into the sandbox.
+  if (globalThis.STORE_EDITION) return '';
+  const file = await read(entry);
+  if (!file) throw new PackageError(`The entry file ${entry} is missing.`);
+  checkSize(file, LIMITS.code, entry);
+  return file.text();
 }
 
 function checkSize(file: Blob, limit: number, name: string) {
