@@ -215,6 +215,11 @@ test('bundled plugins run, keep data and can be removed', async () => {
   );
   await shoot(page, '08-with-plugins');
 
+  // Named for screen readers, without a tooltip over the widget.
+  const frame = page.locator('iframe[data-plugin=clock]');
+  assert.equal(await frame.getAttribute('aria-label'), 'Clock');
+  assert.equal(await frame.getAttribute('title'), null);
+
   // The search bar stays in the exact middle.
   const bar = (await page.locator('.search').boundingBox())!;
   assert.ok(Math.abs(bar.y + bar.height / 2 - 450) < 1, JSON.stringify(bar));

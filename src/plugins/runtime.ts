@@ -126,7 +126,8 @@ export class PluginRuntime {
     // The manifest already sandboxes this page. The attribute keeps that true on its own.
     frame.setAttribute('sandbox', 'allow-scripts allow-forms');
     frame.className = 'plugin-frame';
-    frame.title = manifest.name;
+    // Not `title`, which would show a tooltip over the whole widget.
+    frame.ariaLabel = manifest.name;
     frame.dataset.plugin = id;
     frame.style.width = `${manifest.widget?.width ?? WIDGET_WIDTH.default}px`;
     frame.style.order = String(order);
