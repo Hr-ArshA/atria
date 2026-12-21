@@ -1,0 +1,256 @@
+{
+  "version": "0.3.2",
+  "storage": {
+    "plugin-code:saver": "/** Counts its own starts, so a test can tell whether its data came back. */\nexport default {\n  async activate(atria) {\n    const count = ((await atria.storage.get('count')) ?? 0) + 1;\n    await atria.storage.set('count', count);\n    atria.ui.registerWidget().textContent = `Started ${count} times`;\n  },\n};\n",
+    "plugin-config:clock": {
+      "hours": "h23",
+      "showSeconds": true
+    },
+    "plugin-data:quick-notes": {
+      "note": "Bring the plants in\nگلدان‌ها را بیاور"
+    },
+    "plugin-data:saver": {
+      "count": 2
+    },
+    "plugins": [
+      {
+        "enabled": true,
+        "granted": {
+          "hosts": [],
+          "permissions": []
+        },
+        "icon": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjN2Q3NGI4IiBzdHJva2Utd2lkdGg9IjEuOCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIj48Y2lyY2xlIGN4PSIxMiIgY3k9IjEyIiByPSI5Ii8+PHBhdGggZD0iTTEyIDd2NWwzLjUgMiIvPjwvc3ZnPgo=",
+        "id": "clock",
+        "manifest": {
+          "apiVersion": 1,
+          "author": "Atria",
+          "description": "The time and date in your language.",
+          "entry": "main.js",
+          "hosts": [],
+          "icon": "icon.svg",
+          "id": "clock",
+          "locales": {
+            "fa": {
+              "description": "ساعت و تاریخ به زبان شما.",
+              "name": "ساعت",
+              "settings": {
+                "hours": {
+                  "label": "نمایش ساعت",
+                  "options": {
+                    "auto": "خودکار",
+                    "h12": "۱۲ ساعته",
+                    "h23": "۲۴ ساعته"
+                  }
+                },
+                "showDate": {
+                  "label": "نمایش تاریخ"
+                },
+                "showSeconds": {
+                  "label": "نمایش ثانیه"
+                }
+              }
+            }
+          },
+          "name": "Clock",
+          "permissions": [],
+          "settings": [
+            {
+              "default": "auto",
+              "key": "hours",
+              "label": "Hours",
+              "options": [
+                {
+                  "label": "Automatic",
+                  "value": "auto"
+                },
+                {
+                  "label": "12-hour",
+                  "value": "h12"
+                },
+                {
+                  "label": "24-hour",
+                  "value": "h23"
+                }
+              ],
+              "type": "select"
+            },
+            {
+              "default": true,
+              "key": "showDate",
+              "label": "Show the date",
+              "type": "boolean"
+            },
+            {
+              "default": false,
+              "key": "showSeconds",
+              "label": "Show seconds",
+              "type": "boolean"
+            }
+          ],
+          "version": "1.0.2",
+          "widget": {
+            "placement": "above-search",
+            "width": 520
+          }
+        },
+        "position": {
+          "x": 0.2217,
+          "y": 0.2982
+        },
+        "source": {
+          "type": "bundled"
+        }
+      },
+      {
+        "enabled": true,
+        "granted": {
+          "hosts": [],
+          "permissions": []
+        },
+        "icon": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjN2Q3NGI4IiBzdHJva2Utd2lkdGg9IjEuOCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIj48cGF0aCBkPSJNNSA0aDE0djExbC01IDVINXpNMTQgMjB2LTVoNU04LjUgOWg3TTguNSAxM2gzIi8+PC9zdmc+Cg==",
+        "id": "quick-notes",
+        "manifest": {
+          "apiVersion": 1,
+          "author": "Atria",
+          "description": "A place to jot things down. Saved on this device.",
+          "entry": "main.js",
+          "hosts": [],
+          "icon": "icon.svg",
+          "id": "quick-notes",
+          "locales": {
+            "fa": {
+              "description": "جایی برای نوشتن سریع. روی همین دستگاه ذخیره می‌شود.",
+              "name": "یادداشت سریع",
+              "settings": {}
+            }
+          },
+          "name": "Quick Notes",
+          "permissions": [],
+          "settings": [],
+          "version": "1.0.1",
+          "widget": {
+            "placement": "bottom-left",
+            "width": 300
+          }
+        },
+        "placement": "top-left",
+        "source": {
+          "type": "bundled"
+        }
+      },
+      {
+        "enabled": false,
+        "granted": {
+          "hosts": [],
+          "permissions": ["bookmarks", "links"]
+        },
+        "icon": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjN2Q3NGI4IiBzdHJva2Utd2lkdGg9IjEuOCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCI+PHBhdGggZD0iTTYuNSA0aDExdjE2TDEyIDE1LjUgNi41IDIweiIvPjwvc3ZnPgo=",
+        "id": "bookmarks",
+        "manifest": {
+          "apiVersion": 1,
+          "author": "Atria",
+          "description": "The pages on your bookmarks bar, one click away.",
+          "entry": "main.js",
+          "hosts": [],
+          "icon": "icon.svg",
+          "id": "bookmarks",
+          "locales": {
+            "fa": {
+              "description": "صفحه‌های نوار نشانک‌ها، با یک کلیک.",
+              "name": "نشانک‌ها",
+              "settings": {
+                "limit": {
+                  "label": "حداکثر تعداد"
+                },
+                "newTab": {
+                  "label": "باز کردن در برگهٔ جدید"
+                }
+              }
+            }
+          },
+          "name": "Bookmarks",
+          "permissions": ["bookmarks", "links"],
+          "settings": [
+            {
+              "default": 8,
+              "key": "limit",
+              "label": "Show at most",
+              "max": 30,
+              "min": 1,
+              "type": "number"
+            },
+            {
+              "default": false,
+              "key": "newTab",
+              "label": "Open in a new tab",
+              "type": "boolean"
+            }
+          ],
+          "version": "1.0.0",
+          "widget": {
+            "placement": "below-search",
+            "width": 560
+          }
+        },
+        "source": {
+          "type": "bundled"
+        }
+      },
+      {
+        "enabled": true,
+        "granted": {
+          "hosts": [],
+          "permissions": []
+        },
+        "id": "saver",
+        "manifest": {
+          "apiVersion": 1,
+          "author": "",
+          "description": "",
+          "entry": "main.js",
+          "hosts": [],
+          "id": "saver",
+          "name": "Saver",
+          "permissions": [],
+          "settings": [],
+          "version": "1.0.0"
+        },
+        "source": {
+          "type": "folder"
+        }
+      }
+    ],
+    "settings": {
+      "background": {
+        "color": "#2e4a66",
+        "fit": "cover",
+        "imageId": "91e7c6be-1183-4dd7-9001-6fe53f44b490",
+        "imageLuminance": 0.45598963235292905,
+        "kind": "image",
+        "position": {
+          "x": 50,
+          "y": 50
+        },
+        "veil": 20
+      },
+      "interface": {
+        "quietSettingsButton": false
+      },
+      "language": "fa",
+      "search": {
+        "customUrl": "",
+        "engine": "browser",
+        "newTab": false
+      },
+      "theme": "dark",
+      "version": 1
+    }
+  },
+  "images": {
+    "91e7c6be-1183-4dd7-9001-6fe53f44b490": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADAAAAAeCAYAAABqpJ3BAAAAcUlEQVR4AeySwQnAMAwD00zVrbpO5+hk3SBZwSCEEbmAf7Ygd5r/96zkmSP88YFugRjAgEiACokA5XMMyAjFgHwD93uN5Mk3IFaw/RwD3QowgAGRwEkVElGZzjFgAluOxUAZlWkRAyaw5VgMlFGZFjcAAAD//5ECsgwAAAAGSURBVAMAJhK6bQGwt0UAAAAASUVORK5CYII="
+  },
+  "localStorage": {
+    "atria:language": "fa",
+    "atria:paint": "{\"theme\":\"dark\",\"kind\":\"image\",\"color\":\"#2e4a66\",\"luminance\":0.45598963235292905,\"veil\":0.2}"
+  }
+}

@@ -36,6 +36,10 @@ CI runs the same checks on every push and pull request, and keeps the built pack
 
 If the interface looks different now, run `npm run screenshots` and commit the new pictures.
 
+`e2e/data-upgrade.e2e.ts` starts this version on top of what earlier releases stored, so an update
+never loses anyone's setup. After a release that changes what Atria stores, record it with
+`e2e/upgrade-fixture.ts` as its comment describes, and commit the file it writes.
+
 To release, set the new version with `npm version <x.y.z> --no-git-tag-version`, commit it, then push
 a tag `v<x.y.z>` on that commit. The release workflow stops if the tag and `package.json` disagree,
 runs all checks again and publishes the packages it tested. Versions are plain `x.y.z` because browsers
