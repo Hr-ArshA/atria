@@ -1,4 +1,4 @@
-import type { Settings } from './settings.ts';
+import { BACKGROUND_KINDS, isHexColor, THEMES, type Settings } from './settings.ts';
 
 export type Scheme = 'light' | 'dark';
 export type Phase = 'dawn' | 'day' | 'dusk' | 'night';
@@ -64,10 +64,28 @@ export function cachePaint(paint: Paint): void {
   localStorage.setItem(CACHE_KEY, JSON.stringify(paint));
 }
 
+/** The look of the last visit, or null when there is none or it is damaged. */
 export function cachedPaint(): Paint | null {
+  let cached: unknown;
   try {
-    return JSON.parse(localStorage.getItem(CACHE_KEY) ?? 'null') as Paint | null;
+    cached = JSON.parse(localStorage.getItem(CACHE_KEY) ?? 'null');
   } catch {
     return null;
   }
+  return isPaint(cached) ? cached : null;
+}
+
+const isShare = (value: unknown) => typeof value === 'number' && value >= 0 && value <= 1;
+
+/** Anyone can write to localStorage, an older version or a broken one included, so it is checked. */
+function isPaint(value: unknown): value is Paint {
+  if (typeof value !== 'object' || value === null) return false;
+  const paint = value as Record<string, unknown>;
+  return (
+    THEMES.includes(paint.theme as Paint['theme']) &&
+    BACKGROUND_KINDS.includes(paint.kind as Paint['kind']) &&
+    isHexColor(paint.color) &&
+    (paint.luminance === null || isShare(paint.luminance)) &&
+    isShare(paint.veil)
+  );
 }
