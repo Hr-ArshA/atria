@@ -96,7 +96,7 @@
   "plugin.needsApproval": "این افزونه دسترسی‌ای می‌خواهد که هنوز اجازه نداده‌اید.",
   "plugin.review": "بررسی",
   "plugin.options": "گزینه‌ها",
-  "plugin.optionsNamed": "گزینه‌های {name}",
+  "plugin.optionsNamed": "گزینه‌ها برای {name}",
   "plugin.version": "نسخهٔ {version}",
   "plugin.versionBy": "نسخهٔ {version} از {author}",
   "plugin.loadedFrom": "بارگذاری‌شده از {address}",

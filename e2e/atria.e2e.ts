@@ -1003,7 +1003,7 @@ test('the language can be changed and turns the interface around', async () => {
   const open = (name: string) => page.getByRole('tab', { name, exact: true }).click();
   await shoot(page, '14-fa-appearance');
   await open('افزونه‌ها');
-  await page.getByLabel('گزینه‌های ساعت').click();
+  await page.getByLabel('گزینه‌ها برای ساعت').click();
   await page.getByLabel('نمایش ساعت').selectOption({ label: '۲۴ ساعته' });
   await shoot(page, '15-fa-plugins');
   // Nothing may stick out of the panel, whatever the direction.
