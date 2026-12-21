@@ -195,7 +195,7 @@ export async function restoreBackup({ settings, image, plugins }: Backup): Promi
   const background = {
     ...settings.background,
     imageId,
-    ...(prepared && { imageLuminance: prepared.luminance }),
+    ...(prepared && { imageLuminance: prepared.luminance, imageOpacity: prepared.opacity }),
   };
   const values: Values = {
     // Once more, because an image background without an image has to fall back.

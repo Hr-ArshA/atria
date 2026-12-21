@@ -35,11 +35,11 @@ export const loadImage = (id: string): Promise<Blob | undefined> =>
   withStore<Blob | undefined>('readonly', (store) => store.get(id));
 
 /** Stores a new image beside the current one; settings decide when it takes its place. */
-export async function saveImage(file: Blob): Promise<{ id: string; luminance: number }> {
-  const { blob, luminance } = await prepareImage(file);
+export async function saveImage(file: Blob): Promise<{ id: string } & Brightness> {
+  const { blob, luminance, opacity } = await prepareImage(file);
   const id = crypto.randomUUID();
   await putImage(id, blob);
-  return { id, luminance };
+  return { id, luminance, opacity };
 }
 
 export const putImage = (id: string, blob: Blob) =>
@@ -72,7 +72,7 @@ export async function replaceImages(image: { id: string; blob: Blob } | null): P
 }
 
 /** Shrinks oversized photos, which would slow down every new tab, and measures brightness. */
-export async function prepareImage(file: Blob): Promise<{ blob: Blob; luminance: number }> {
+export async function prepareImage(file: Blob): Promise<{ blob: Blob } & Brightness> {
   let bitmap: ImageBitmap;
   try {
     bitmap = await createImageBitmap(file);
@@ -80,16 +80,16 @@ export async function prepareImage(file: Blob): Promise<{ blob: Blob; luminance:
     throw new Error(t('image.unreadable'));
   }
   try {
-    const luminance = averageLuminance(draw(bitmap, 32, 32).getImageData(0, 0, 32, 32).data);
+    const brightness = measureBrightness(draw(bitmap, 32, 32).getImageData(0, 0, 32, 32).data);
     const scale = MAX_EDGE / Math.max(bitmap.width, bitmap.height);
-    if (scale >= 1) return { blob: file, luminance };
+    if (scale >= 1) return { blob: file, ...brightness };
     const width = Math.round(bitmap.width * scale);
     const height = Math.round(bitmap.height * scale);
     const blob = await draw(bitmap, width, height).canvas.convertToBlob({
       type: 'image/webp',
       quality: 0.88,
     });
-    return { blob, luminance };
+    return { blob, ...brightness };
   } finally {
     bitmap.close();
   }
@@ -102,10 +102,24 @@ function draw(bitmap: ImageBitmap, width: number, height: number) {
   return context;
 }
 
-function averageLuminance(rgba: Uint8ClampedArray): number {
-  let sum = 0;
+/**
+ * How bright an image is on its own: `luminance` as if it lay on black, and `opacity` for how much
+ * of what is behind it shows through. Both are 0 to 1. The background color can change later, so it
+ * is mixed in only when the page is painted, see `paintFrom`.
+ */
+export interface Brightness {
+  luminance: number;
+  opacity: number;
+}
+
+export function measureBrightness(rgba: Uint8ClampedArray): Brightness {
+  let luminance = 0;
+  let opacity = 0;
   for (let i = 0; i < rgba.length; i += 4) {
-    sum += 0.2126 * rgba[i]! + 0.7152 * rgba[i + 1]! + 0.0722 * rgba[i + 2]!;
+    const alpha = rgba[i + 3]! / 255;
+    luminance += alpha * (0.2126 * rgba[i]! + 0.7152 * rgba[i + 1]! + 0.0722 * rgba[i + 2]!);
+    opacity += alpha;
   }
-  return sum / (rgba.length / 4) / 255;
+  const pixels = rgba.length / 4;
+  return { luminance: luminance / pixels / 255, opacity: opacity / pixels };
 }
