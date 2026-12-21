@@ -7,13 +7,16 @@ const STYLE = `
     box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--atria-line) 50%, transparent);
   }
   header { display: flex; align-items: center; gap: 4px; padding-inline-start: 6px; }
-  h2 { margin: 0; margin-inline-end: auto; font-size: 17px; font-weight: 500; line-height: 1.25; }
+  hgroup { margin-inline-end: auto; min-width: 0; }
+  h2 { margin: 0; font-size: 17px; font-weight: 500; line-height: 1.25; }
+  hgroup p, footer { margin: 0; font-size: 14px; color: var(--atria-ink-soft); }
+  footer { margin-top: 6px; padding-inline-start: 6px; }
   button {
     display: grid; place-items: center; border: none; border-radius: var(--atria-radius); padding: 0;
     background: none; min-width: 30px; height: 30px; cursor: pointer;
   }
   button:hover { background: var(--atria-surface); }
-  .today { padding: 0 9px; border: 1px solid var(--atria-line); border-radius: var(--atria-radius); font-size: 13px; }
+  .today { padding: 0 9px; border: 1px solid var(--atria-line); border-radius: var(--atria-radius); font-size: 14px; }
   .arrow::before {
     content: ''; width: 8px; height: 8px; transform: rotate(45deg);
     border-block-start: 1.5px solid; border-inline-end: 1.5px solid;
@@ -21,11 +24,12 @@ const STYLE = `
   .arrow:dir(rtl)::before { transform: rotate(-45deg); }
   .previous { transform: rotate(180deg); }
   table { margin-top: 10px; width: 100%; table-layout: fixed; border-spacing: 0; }
-  th { font-size: 12px; font-weight: 500; color: var(--atria-ink-soft); padding: 4px 0 8px; }
+  th { font-size: 14px; font-weight: 500; color: var(--atria-ink-soft); padding: 4px 0 8px; }
   td { padding: 1px 0; text-align: center; font-variant-numeric: tabular-nums; }
   td span { display: inline-grid; place-items: center; width: min(29px, 100%); height: 29px; border-radius: var(--atria-radius-inner); }
   td [aria-hidden] { opacity: .38; }
   td[title]:hover span { background: var(--atria-surface); }
+  .weekend, .weekend span { color: var(--atria-accent); }
   td[aria-current] span, td[aria-current]:hover span {
     background: var(--atria-accent); color: var(--atria-on-accent); font-weight: 600;
     outline: 1px solid transparent;
@@ -33,8 +37,8 @@ const STYLE = `
 `;
 
 const TEXTS = {
-  en: { today: 'Today', previous: 'Previous month', next: 'Next month' },
-  fa: { today: 'امروز', previous: 'ماه قبل', next: 'ماه بعد' },
+  en: { today: 'Today', previous: 'Previous month', next: 'Next month', todayIs: 'Today: {date}' },
+  fa: { today: 'امروز', previous: 'ماه قبل', next: 'ماه بعد', todayIs: 'امروز: {date}' },
 };
 
 /** Use local calendar days, not 24-hour intervals, across changes in daylight saving time. */
@@ -52,6 +56,8 @@ export function monthOf(/** @type {Date} */ date, /** @type {string} */ calendar
   return { first, next };
 }
 
+/** @typedef {{firstDay: number, weekend?: number[]}} WeekInfo */
+
 /** @type {() => void} */
 let stop;
 
@@ -63,12 +69,13 @@ export default {
     const texts = persian ? TEXTS.fa : TEXTS.en;
     const defaultCalendar = persian ? 'persian' : 'gregory';
     // Intl uses 7 for Sunday, Date uses 0. Some browsers expose weekInfo as a property.
-    const locale =
-      /** @type {{getWeekInfo?(): {firstDay: number}, weekInfo?: {firstDay: number}}} */ (
-        new Intl.Locale(language)
-      );
+    const locale = /** @type {{getWeekInfo?(): WeekInfo, weekInfo?: WeekInfo}} */ (
+      new Intl.Locale(language)
+    );
     const week = locale.getWeekInfo?.() ?? locale.weekInfo;
     const weekStart = week ? week.firstDay % 7 : persian ? 6 : 0;
+    // Friday in Iran, Saturday and Sunday in most other places, from the same region data.
+    const weekend = new Set((week?.weekend ?? (persian ? [5] : [6, 7])).map((day) => day % 7));
     const root = atria.ui.registerWidget();
     const style = document.createElement('style');
     style.textContent = STYLE;
@@ -77,7 +84,11 @@ export default {
     const header = document.createElement('header');
     const title = document.createElement('h2');
     title.id = 'month';
-    title.setAttribute('aria-live', 'polite');
+    // The months of the other calendar that this one spans, such as Azar – Dey for December.
+    const subtitle = document.createElement('p');
+    const titles = document.createElement('hgroup');
+    titles.setAttribute('aria-live', 'polite');
+    titles.append(title, subtitle);
     const today = document.createElement('button');
     today.textContent = texts.today;
     today.className = 'today';
@@ -87,10 +98,12 @@ export default {
     const next = document.createElement('button');
     next.className = 'arrow';
     next.ariaLabel = texts.next;
-    header.append(title, today, previous, next);
+    header.append(titles, today, previous, next);
     const table = document.createElement('table');
     table.setAttribute('aria-labelledby', title.id);
-    root.append(header, table);
+    // Today in the other calendar, shown, not only on hover, so keyboards and touch screens get it.
+    const footer = document.createElement('footer');
+    root.append(header, table, footer);
 
     const short = new Intl.DateTimeFormat(language, { weekday: persian ? 'narrow' : 'short' });
     const long = new Intl.DateTimeFormat(language, { weekday: 'long' });
@@ -112,6 +125,17 @@ export default {
         month: 'long',
         year: 'numeric',
       });
+      const otherCalendar = calendar === 'persian' ? 'gregory' : 'persian';
+      subtitle.textContent = new Intl.DateTimeFormat(language, {
+        calendar: otherCalendar,
+        month: 'long',
+        year: 'numeric',
+      }).formatRange(month.first, shift(month.next, -1));
+      const other = new Intl.DateTimeFormat(language, {
+        calendar: otherCalendar,
+        dateStyle: 'long',
+      });
+      footer.textContent = texts.todayIs.replace('{date}', other.format(now));
       previous.onclick = () => browse(shift(month.first, -1));
       next.onclick = () => browse(month.next);
 
@@ -124,15 +148,12 @@ export default {
         th.scope = 'col';
         th.ariaLabel = long.format(date);
         th.textContent = short.format(date);
+        if (weekend.has(date.getDay())) th.className = 'weekend';
         headings.append(th);
       }
       // Six weeks keep the controls in place when browsing, including in a bottom corner.
       const body = table.createTBody();
       const number = new Intl.DateTimeFormat(language, { calendar, day: 'numeric' });
-      const other = new Intl.DateTimeFormat(language, {
-        calendar: calendar === 'persian' ? 'gregory' : 'persian',
-        dateStyle: 'long',
-      });
       for (let i = 0; i < 6; i++) {
         const row = body.insertRow();
         for (let j = 0; j < 7; j++) {
@@ -141,6 +162,7 @@ export default {
           const label = document.createElement('span');
           label.textContent = number.format(date);
           cell.append(label);
+          if (weekend.has(date.getDay())) cell.className = 'weekend';
           if (date < month.first || date >= month.next) {
             label.ariaHidden = 'true';
             continue;

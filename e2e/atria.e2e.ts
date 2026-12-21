@@ -447,6 +447,26 @@ test('the calendar shows this month and today in either calendar', async () => {
   assert.equal(await calendar.locator('td').count(), 42, 'six whole weeks');
   assert.equal(await today(), gregorian.day);
   assert.ok(await calendar.locator('td[aria-current=date]').getAttribute('title'));
+  // The other calendar: the months this one spans, and today, without hovering.
+  const other = await calendar.evaluate(() => {
+    const lang = document.documentElement.lang;
+    const now = new Date();
+    const range = { calendar: 'persian', month: 'long', year: 'numeric' } as const;
+    return {
+      months: new Intl.DateTimeFormat(lang, range).formatRange(
+        new Date(now.getFullYear(), now.getMonth(), 1, 12),
+        new Date(now.getFullYear(), now.getMonth() + 1, 0, 12),
+      ),
+      today: new Date().toLocaleDateString(lang, { calendar: 'persian', dateStyle: 'long' }),
+    };
+  });
+  assert.equal(await calendar.locator('hgroup p').textContent(), other.months);
+  assert.equal(await calendar.locator('footer').textContent(), `Today: ${other.today}`);
+  // The weekend of the region: Saturday and Sunday in English.
+  const weekend = calendar.locator('th.weekend');
+  const days = await weekend.evaluateAll((cells) => cells.map((cell) => cell.ariaLabel));
+  assert.deepEqual(days.sort(), ['Saturday', 'Sunday']);
+  assert.equal(await calendar.locator('td.weekend').count(), 12, 'two days in each of six weeks');
   await calendar.getByRole('button', { name: 'Next month' }).click();
   assert.notEqual(await heading.textContent(), gregorian.title);
   assert.equal(await calendar.locator('td[aria-current=date]').count(), 0);
@@ -465,6 +485,7 @@ test('the calendar shows this month and today in either calendar', async () => {
   const persian = await expect('persian');
   await calendar.getByRole('heading', { name: persian.title }).waitFor();
   assert.equal(await today(), persian.day);
+  assert.match((await calendar.locator('hgroup p').textContent())!, /20\d\d/);
 
   await page.getByRole('button', { name: 'Remove Calendar' }).click();
   await page.getByRole('button', { name: 'Remove and delete its data' }).click();
