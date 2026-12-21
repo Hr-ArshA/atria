@@ -136,6 +136,9 @@ const options = {
   minify: !watch,
   define: { 'globalThis.STORE_EDITION': String(store) },
   plugins: [includedPlugins],
+  // The test build maps its code back to src/, so the browser tests can report their coverage.
+  sourcemap: target === 'e2e' ? 'linked' : false,
+  sourcesContent: false,
   logLevel: 'info',
 };
 /** @type {esbuild.BuildOptions} */

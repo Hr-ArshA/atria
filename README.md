@@ -62,6 +62,7 @@ npm run dev         # rebuild dist/chromium on every change, then reload the tab
 npm run check       # formatting, types and unit tests
 npm run test:e2e    # drives the built extension in Chromium, Chrome or Edge (CHROMIUM_PATH to choose which)
 npm run test:firefox # drives both editions in Firefox (FIREFOX_PATH to choose which)
+COVERAGE=coverage/e2e npm run test:e2e && node scripts/browser-coverage.mjs coverage/e2e  # what the browser tests reach
 npm run screenshots # takes the pictures in docs and store again
 ```
 

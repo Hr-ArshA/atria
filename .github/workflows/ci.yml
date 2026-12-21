@@ -51,6 +51,12 @@ jobs:
           npm run test:e2e
         env:
           SCREENSHOTS: ${{ runner.temp }}/screenshots
+          COVERAGE: ${{ runner.temp }}/coverage
+      # Shown on the run's summary page. No percentage is required.
+      - name: Browser test coverage
+        run: node scripts/browser-coverage.mjs "$COVERAGE" >> "$GITHUB_STEP_SUMMARY"
+        env:
+          COVERAGE: ${{ runner.temp }}/coverage
       - name: Check Firefox version
         run: |
           firefox_path="${FIREFOX_PATH:-firefox}"

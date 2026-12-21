@@ -4,11 +4,14 @@
  * protocol instead, which works in every Chromium from version 126 on.
  * https://chromedevtools.github.io/devtools-protocol/tot/Extensions/#method-loadUnpacked
  */
-import { chromium, type BrowserContext } from 'playwright-core';
+import { randomUUID } from 'node:crypto';
+import { mkdir, writeFile } from 'node:fs/promises';
+import { join } from 'node:path';
+import { chromium, type BrowserContext, type Page } from 'playwright-core';
 
 type Options = NonNullable<Parameters<typeof chromium.launchPersistentContext>[1]>;
 
-export const { CHROMIUM_PATH = '/usr/bin/chromium' } = process.env;
+export const { CHROMIUM_PATH = '/usr/bin/chromium', COVERAGE } = process.env;
 
 export async function launchWithExtension(
   profile: string,
@@ -30,5 +33,39 @@ export async function launchWithExtension(
     await context.close();
     throw error;
   }
+  if (COVERAGE) await recordCoverage(context, COVERAGE);
   return context;
+}
+
+/**
+ * Keeps what the extension's pages run, for scripts/browser-coverage.mjs. Coverage has to be
+ * collected before a page closes, so closing pages and the browser waits for it.
+ */
+async function recordCoverage(context: BrowserContext, folder: string) {
+  await mkdir(folder, { recursive: true });
+  const open = new Set<Page>();
+  const save = async (page: Page) => {
+    if (!open.delete(page)) return;
+    const entries = await page.coverage.stopJSCoverage().catch(() => []);
+    const ours = entries.filter(({ url }) => url.startsWith('chrome-extension://'));
+    if (ours.length) await writeFile(join(folder, `${randomUUID()}.json`), JSON.stringify(ours));
+  };
+  const newPage = context.newPage.bind(context);
+  context.newPage = async () => {
+    const page = await newPage();
+    // Before the first navigation, so that boot.js is measured too.
+    await page.coverage.startJSCoverage({ resetOnNavigation: false });
+    open.add(page);
+    const close = page.close.bind(page);
+    page.close = async (options) => {
+      await save(page);
+      return close(options);
+    };
+    return page;
+  };
+  const closeContext = context.close.bind(context);
+  context.close = async (options) => {
+    await Promise.all([...open].map(save));
+    return closeContext(options);
+  };
 }
