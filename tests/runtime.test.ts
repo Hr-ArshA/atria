@@ -7,7 +7,14 @@ import type { InstalledPlugin } from '../src/plugins/registry.ts';
 
 const THEME = {
   scheme: 'light',
-  colors: { ink: '#000', inkSoft: '#000', surface: '#fff', line: '#000', accent: '#000' },
+  colors: {
+    ink: '#000',
+    inkSoft: '#000',
+    surface: '#fff',
+    line: '#000',
+    accent: '#000',
+    onAccent: '#fff',
+  },
 } as const;
 
 const installed = (id: string, enabled = true): InstalledPlugin => {

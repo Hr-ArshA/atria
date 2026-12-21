@@ -222,6 +222,7 @@ function readPluginTheme(): PluginTheme {
       surface: color('--ground-surface'),
       line: color('--ground-line'),
       accent: color('--ground-accent'),
+      onAccent: color('--ground-on-accent'),
     },
   };
 }

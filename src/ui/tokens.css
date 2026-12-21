@@ -33,6 +33,7 @@
   --ground-surface: rgb(255 255 255 / 0.55);
   --ground-line: rgb(37 33 59 / 0.22);
   --ground-accent: #3c4fa8;
+  --ground-on-accent: #ffffff;
 }
 :root[data-ground='dark'] {
   --ground-ink: #f4f2fb;
@@ -40,6 +41,7 @@
   --ground-surface: rgb(20 16 40 / 0.45);
   --ground-line: rgb(244 242 251 / 0.24);
   --ground-accent: #c0caff;
+  --ground-on-accent: #1c1838;
 }
 
 /* The default background. Walls belong to the theme, the sky to the hour. */
@@ -89,7 +91,7 @@
   --sky-low: #dbe9f4;
   transition-property:
     --wall-top, --wall-right, --wall-bottom, --wall-left, --sky-high, --sky-low, --spill;
-  transition-duration: 700ms;
+  transition-duration: var(--duration-slow);
   transition-timing-function: ease;
 }
 :root[data-phase='dawn'] {

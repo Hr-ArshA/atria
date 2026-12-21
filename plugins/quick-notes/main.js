@@ -5,7 +5,7 @@ const STYLE = `
   #root { padding: 3px; }
   textarea {
     display: block; width: 100%; min-height: 96px; max-height: 320px; padding: 12px 14px;
-    field-sizing: content; resize: none; border: 0; border-radius: 4px;
+    field-sizing: content; resize: none; border: 0; border-radius: var(--atria-radius);
     background: var(--atria-surface);
   }
   textarea::placeholder { color: var(--atria-ink-soft); opacity: 1; }

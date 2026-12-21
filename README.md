@@ -94,7 +94,8 @@ export default {
 
 Start with the [plugin API](docs/plugin-api.md) and the
 [manifest reference](docs/plugin-manifest.md). [Architecture](docs/architecture.md) explains how
-Atria works, why, and what its limits are.
+Atria works, why, and what its limits are. [Design](docs/design.md) describes its look, which a
+widget can follow to look like part of the page.
 
 ## Roadmap
 

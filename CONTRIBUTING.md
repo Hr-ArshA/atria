@@ -18,6 +18,8 @@ support it yet, improving the API is usually the better change.
 - Treat everything that arrives from a plugin as untrusted, and check it in `broker.ts`.
 - Changes to `src/plugin-api/types.ts` must work with existing plugins. Update `docs/plugin-api.md`.
 - Explain new dependencies. There is one at runtime, and that is deliberate.
+- Follow [docs/design.md](docs/design.md) for anything that shows: colors, corners and motion come
+  from its tokens. That includes the plugins that come with Atria.
 
 Please report security problems privately, as [SECURITY.md](SECURITY.md) describes, and not in an
 issue.

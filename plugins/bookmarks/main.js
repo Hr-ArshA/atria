@@ -4,7 +4,7 @@
 const STYLE = `
   nav { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; padding: 3px; }
   a {
-    max-width: 180px; padding: 7px 12px; border-radius: 4px; overflow: hidden;
+    max-width: 180px; padding: 7px 12px; border-radius: var(--atria-radius); overflow: hidden;
     text-decoration: none; text-overflow: ellipsis; white-space: nowrap;
   }
   a:hover { background: var(--atria-surface); }
@@ -13,13 +13,14 @@ const STYLE = `
   .tiles { display: grid; grid-template-columns: repeat(auto-fill, 86px); justify-content: center; }
   .tiles a {
     display: grid; justify-items: center; gap: 8px; max-width: none; padding: 10px 4px 8px;
-    border-radius: 12px; transition: background-color 120ms ease-out;
+    border-radius: var(--atria-radius);
+    transition: background-color var(--atria-duration) var(--atria-ease);
   }
   .mark {
-    display: grid; place-items: center; width: 44px; height: 44px; border-radius: 13px;
+    display: grid; place-items: center; width: 44px; height: 44px; border-radius: var(--atria-radius);
     background: oklch(0.53 0.1 var(--hue)); color: white; font-size: 20px; font-weight: 600;
-    box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.14), 0 6px 14px -8px rgb(0 0 0 / 0.5);
-    transition: transform 120ms ease-out;
+    box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.14), 0 6px 14px -8px rgb(20 14 50 / 0.5);
+    transition: transform var(--atria-duration) var(--atria-ease);
   }
   .tiles a:hover .mark { transform: translateY(-2px); }
   .label { width: 100%; overflow: hidden; text-overflow: ellipsis; font-size: 13px; text-align: center; }

@@ -67,7 +67,15 @@ export interface ManifestTranslation {
 export interface PluginTheme {
   /** Whether the plugin sits on a light or a dark background. */
   scheme: 'light' | 'dark';
-  colors: { ink: string; inkSoft: string; surface: string; line: string; accent: string };
+  colors: {
+    ink: string;
+    inkSoft: string;
+    surface: string;
+    line: string;
+    accent: string;
+    /** Text and marks on an area filled with `accent`. */
+    onAccent: string;
+  };
 }
 
 export interface Bookmark {

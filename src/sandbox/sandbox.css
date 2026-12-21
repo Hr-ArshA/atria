@@ -1,10 +1,18 @@
 @import '../ui/font.css';
+@import '../ui/scale.css';
 
 /* Defaults for plugin content. Plugins can override all of it inside their own frame. */
 *,
 *::before,
 *::after {
   box-sizing: border-box;
+}
+/* Atria's shape and motion, under the names of the plugin API. Colors come with the theme. */
+:root {
+  --atria-radius: var(--radius);
+  --atria-radius-inner: var(--radius-inner);
+  --atria-duration: var(--duration);
+  --atria-ease: var(--ease);
 }
 html {
   background: transparent;

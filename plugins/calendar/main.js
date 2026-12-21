@@ -3,17 +3,17 @@
 
 const STYLE = `
   #root {
-    padding: 12px; border-radius: 12px; background: var(--atria-surface);
+    padding: 12px; border-radius: var(--atria-radius); background: var(--atria-surface);
     box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--atria-line) 50%, transparent);
   }
   header { display: flex; align-items: center; gap: 4px; padding-inline-start: 6px; }
-  h2 { margin: 0; margin-inline-end: auto; font-size: 17px; font-weight: 550; line-height: 1.25; }
+  h2 { margin: 0; margin-inline-end: auto; font-size: 17px; font-weight: 500; line-height: 1.25; }
   button {
-    display: grid; place-items: center; border: none; border-radius: 50%; padding: 0;
+    display: grid; place-items: center; border: none; border-radius: var(--atria-radius); padding: 0;
     background: none; min-width: 30px; height: 30px; cursor: pointer;
   }
   button:hover { background: var(--atria-surface); }
-  .today { padding: 0 9px; border: 1px solid var(--atria-line); border-radius: 16px; font-size: 13px; }
+  .today { padding: 0 9px; border: 1px solid var(--atria-line); border-radius: var(--atria-radius); font-size: 13px; }
   .arrow::before {
     content: ''; width: 8px; height: 8px; transform: rotate(45deg);
     border-block-start: 1.5px solid; border-inline-end: 1.5px solid;
@@ -23,11 +23,11 @@ const STYLE = `
   table { margin-top: 10px; width: 100%; table-layout: fixed; border-spacing: 0; }
   th { font-size: 12px; font-weight: 500; color: var(--atria-ink-soft); padding: 4px 0 8px; }
   td { padding: 1px 0; text-align: center; font-variant-numeric: tabular-nums; }
-  td span { display: inline-grid; place-items: center; width: min(29px, 100%); height: 29px; border-radius: 50%; }
+  td span { display: inline-grid; place-items: center; width: min(29px, 100%); height: 29px; border-radius: var(--atria-radius-inner); }
   td [aria-hidden] { opacity: .38; }
   td[title]:hover span { background: var(--atria-surface); }
   td[aria-current] span, td[aria-current]:hover span {
-    background: var(--atria-accent); color: light-dark(white, #141028); font-weight: 600;
+    background: var(--atria-accent); color: var(--atria-on-accent); font-weight: 600;
     outline: 1px solid transparent;
   }
 `;

@@ -104,14 +104,29 @@ The current values of the settings in the manifest, with defaults filled in.
 widget**, which can differ from the user's theme. The same colors are available in CSS and update on
 their own:
 
-| Variable           | Use                                |
-| ------------------ | ---------------------------------- |
-| `--atria-ink`      | Text. Already the default.         |
-| `--atria-ink-soft` | Secondary text                     |
-| `--atria-surface`  | A translucent area behind content  |
-| `--atria-line`     | Dividers                           |
-| `--atria-accent`   | Focus and highlights               |
-| `--atria-font`     | Atria's font. Already the default. |
+| Variable            | Use                                              |
+| ------------------- | ------------------------------------------------ |
+| `--atria-ink`       | Text. Already the default.                       |
+| `--atria-ink-soft`  | Secondary text                                   |
+| `--atria-surface`   | A translucent area behind content                |
+| `--atria-line`      | Dividers                                         |
+| `--atria-accent`    | Focus and highlights                             |
+| `--atria-on-accent` | Text and marks on an area filled with the accent |
+| `--atria-font`      | Atria's font. Already the default.               |
+
+Atria's shapes and motion are variables too, so a widget looks like part of the page. They do not
+change while the plugin runs:
+
+| Variable               | Use                                                   |
+| ---------------------- | ----------------------------------------------------- |
+| `--atria-radius`       | Corners of an area, a button or a field               |
+| `--atria-radius-inner` | Corners of something inside one, such as a marked day |
+| `--atria-duration`     | How long a change of state takes                      |
+| `--atria-ease`         | The curve of that change                              |
+
+Atria before 0.4 does not set `--atria-on-accent` and these four. A plugin for older versions as well
+gives a fallback, such as `var(--atria-radius, 4px)`. [docs/design.md](design.md) describes the whole
+look and what a widget should follow.
 
 ### `atria.storage`
 

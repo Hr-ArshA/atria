@@ -141,4 +141,5 @@ function applyTheme({ scheme, colors }: PluginTheme): void {
   style.setProperty('--atria-surface', colors.surface);
   style.setProperty('--atria-line', colors.line);
   style.setProperty('--atria-accent', colors.accent);
+  style.setProperty('--atria-on-accent', colors.onAccent);
 }

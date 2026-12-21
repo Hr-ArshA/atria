@@ -1,0 +1,26 @@
+/*
+ * Shape, type, motion and depth: everything in Atria's look that is not a color. The page and every
+ * plugin frame load this, so plugins match the page. docs/design.md explains each one.
+ */
+:root {
+  /* Nearly square. A control or surface, what sits inside one, and the smallest marks. */
+  --radius: 4px;
+  --radius-inner: 3px;
+  --radius-small: 2px;
+  /* Only for the switch, whose ends are half circles. */
+  --radius-round: 999px;
+
+  --text-small: 14px;
+  --text-body: 16px;
+  --text-large: 19px;
+  --text-title: 22px;
+
+  /* A change of state, something that appears, and the sky turning. */
+  --duration: 160ms;
+  --duration-appear: 240ms;
+  --duration-slow: 700ms;
+  --ease: ease-out;
+
+  /* The one shadow, for what floats above the background. Tinted like the ink. */
+  --shadow-float: 0 18px 40px -22px rgb(20 14 50 / 0.5);
+}
