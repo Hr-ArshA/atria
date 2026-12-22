@@ -24,6 +24,18 @@ async function newTab(): Promise<Page> {
   await page.waitForSelector('.background');
   return page;
 }
+/**
+ * Brings a tab to the front and waits until it has drawn again. Right after a tab was in the
+ * background, Chromium drops a click in a widget, whose frame is not ready for input yet.
+ */
+async function toFront(page: Page) {
+  await page.bringToFront();
+  await page.evaluate(async () => {
+    await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+    await Promise.all(document.getAnimations().map((each) => each.finished));
+  });
+}
+
 const focus = (page: Page) => page.frameLocator('iframe[data-plugin=focus-timer]');
 const time = (page: Page) => focus(page).getByRole('timer', { name: 'Time left' });
 
@@ -60,6 +72,7 @@ test('ready for 25 minutes of focus', async () => {
 });
 
 test('started in one tab, it runs in the other and after a reload', async () => {
+  await toFront(first);
   await focus(first).getByRole('button', { name: 'Start' }).click();
   await time(first).getByText('24:5', { exact: false }).waitFor();
   await focus(second).getByRole('button', { name: 'Pause' }).waitFor();
@@ -69,6 +82,7 @@ test('started in one tab, it runs in the other and after a reload', async () => 
   await time(second).getByText('24:5', { exact: false }).waitFor();
   if (SCREENSHOTS) await first.screenshot({ path: join(SCREENSHOTS, 'focus.png') });
 
+  await toFront(second);
   await focus(second).getByRole('button', { name: 'Pause' }).click();
   await focus(first).getByRole('button', { name: 'Resume' }).waitFor();
   const shown = await time(first).textContent();
@@ -79,6 +93,7 @@ test('started in one tab, it runs in the other and after a reload', async () => 
 test('each mode keeps its time left while another one is chosen', async () => {
   // Focus is paused from the test above.
   const focusLeft = await time(first).textContent();
+  await toFront(first);
   await focus(first).getByRole('button', { name: 'Short break' }).click();
   await time(first).getByText('05:00').waitFor();
   await focus(first).getByRole('button', { name: 'Start' }).click();
