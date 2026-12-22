@@ -110,6 +110,8 @@ before(async () => {
   // A list with something in it, done and not, so that all of it is scanned.
   await page.evaluate(() =>
     chrome.storage.local.set({
+      // Two places under the clock, one of them on another day most of the time.
+      'plugin-config:clock': { place1: 'Pacific/Auckland', place2: 'Europe/London' },
       'plugin-data:tasks': {
         tasks: [
           { id: 'a', text: 'Water the plants', done: false },

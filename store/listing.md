@@ -18,7 +18,7 @@ of a release, never the other ones: see [edition.d.ts](../src/edition.d.ts) for 
 > • Search or go. Type anywhere on the page. Addresses open directly and everything else is searched with your browser's default search engine.
 > • Your background. An open sky that changes with the time of day, a color, or your own images, which can take turns.
 > • Light, dark or system theme. Text stays readable on whatever background you pick.
-> • Only the plugins you want. Clock, Calendar, Bookmarks, Quick Notes, Tasks and a Focus timer are included, and none is turned on until you add it. The calendar shows the Gregorian or the Persian calendar.
+> • Only the plugins you want. Clock, Calendar, Bookmarks, Quick Notes, Tasks and a Focus timer are included, and none is turned on until you add it. The clock can also show the time in other places, and the calendar shows the Gregorian or the Persian calendar.
 > • Your layout. Put widgets in six places and in any order, or drag them anywhere on the page.
 > • Your language. English and Persian, with right-to-left layout.
 > • Backup. Save your settings, image, plugins and notes to one file, and restore it whenever you need.

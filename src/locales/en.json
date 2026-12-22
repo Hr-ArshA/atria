@@ -114,7 +114,7 @@
   "news.title": "New in Atria {version}",
   "news.all": "All changes",
   "news.done": "Got it",
-  "news.0.4.0": "New plugins: Calendar, with the Persian or the Gregorian month, Tasks, a Focus timer and Weather.\nPoint at a widget for its menu: options, size, move and remove.\nUnder Appearance, choose an accent color, and up to five background images that take turns.\nBookmarks can show as tiles, and widgets line up with guides while you drag them.\nEach plugin's options show which sites it contacted and how much it stores.",
+  "news.0.4.0": "New plugins: Calendar, with the Persian or the Gregorian month, Tasks, a Focus timer and Weather.\nPoint at a widget for its menu: options, size, move and remove. The Clock can show other places too.\nUnder Appearance, choose an accent color, and up to five background images that take turns.\nBookmarks can show as tiles, and widgets line up with guides while you drag them.\nEach plugin's options show which sites it contacted and how much it stores.",
   "plugin.turnOn": "Turn on {name}",
   "plugin.move": "Move {name}",
   "plugin.moved": "{name} is now {place} of {count}.",
