@@ -58,6 +58,13 @@ corner in every window, so it can never end up outside. `free-layout.ts` moves i
 when a window or the widget changes size. Only the user can place a widget freely: plugins still ask for
 one of the six places, which is also stored for older versions of Atria.
 
+**Widgets in the six places never cover each other.** `page-layout.ts` measures them from the width
+their manifest asks for and the height their plugin asks for, not from where they are, so its answer
+does not change with the layout it picks. When the corners do not fit beside the search bar, the page
+has one column, as on a small window. When the two corners on one side do not fit above each other,
+the shorter one stays whole and the other scrolls; a single widget scrolls inside its own frame. While
+arranging, the page keeps the places the widgets are being moved between.
+
 ## Storage
 
 | Where                  | Key                   | Contents                                                 |
@@ -134,7 +141,8 @@ At worst a plugin could keep its own menu button from showing; it can still be r
 - **One widget per plugin.** Moving it into, out of or between the six fixed places restarts the plugin.
   Copies of a plugin were considered and left out for now; a plugin can show several items instead,
   see [#77](https://github.com/Panahifarah/atria/issues/77).
-- **Free widgets can overlap** each other. Only the search bar is kept clear.
+- **Free widgets can overlap** each other and the widgets in the six places. Only the search bar is
+  kept clear.
 - **Firefox is tested less.** Its browser test covers the plugins, the sandbox and restoring a backup. The
   rest runs in Chromium only, and neither can click the browser's own permission prompts.
 

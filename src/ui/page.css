@@ -330,44 +330,73 @@ label {
   opacity: 0;
 }
 
-/* Small windows: everything joins one column and the page scrolls if it has to. */
+/* Two corners on one side that do not fit above each other: one of them scrolls in the height
+   page-layout.ts gives it as --room. The padding keeps the widget menu buttons, which stick out,
+   inside it. */
+.slot[data-scroll] {
+  max-height: calc(var(--room) + 24px);
+  margin: -12px;
+  padding: 12px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--ground-line) transparent;
+}
+/* Each widget keeps its full height there, and the place scrolls instead. */
+.slot[data-scroll] > * {
+  flex-shrink: 0;
+}
+/* A single widget scrolls inside its own frame instead, so there is one scrollbar, not two. */
+.slot[data-scroll]:has(> .widget.is-visible:only-child) {
+  overflow: visible;
+}
+.slot[data-scroll] > .widget.is-visible:only-child > .plugin-frame {
+  max-height: var(--room);
+}
+
+/* Small windows: the sky leaves more room in the middle. */
 @media (max-width: 760px), (max-height: 520px) {
   .open-sky {
     --w: max(39vw, min(292px, 50vw - 12px));
   }
-  .page {
-    grid-template-rows: none;
-    align-content: center;
-    padding-bottom: 72px;
-  }
-  .slot-top-left,
-  .slot-top-right,
-  .slot-bottom-left,
-  .slot-bottom-right {
-    position: static;
-    max-width: 100%;
-    align-items: center;
-  }
-  .slot-free {
-    position: static;
-    align-items: center;
-  }
-  .slot-free .widget.is-visible {
-    position: relative;
-    /* Where free-layout.ts put it applies to the wide page only. */
-    left: auto !important;
-    top: auto !important;
-  }
-  /* A widget can be as wide as the window here, so the button stays within its width. */
-  .widget-menu-button {
-    right: 0;
-  }
-  .slot:has(.is-visible) {
-    padding-block: 12px;
-  }
-  .slot:not(:has(.is-visible)) {
-    padding: 0;
-  }
+}
+
+/* One column, on small windows and whenever the widgets do not fit around the search bar, see
+   page-layout.ts. Everything joins it and the page scrolls if it has to, so nothing is covered. */
+.page[data-column] {
+  grid-template-rows: none;
+  align-content: center;
+  padding-bottom: 72px;
+}
+.page[data-column] :is(.slot-top-left, .slot-top-right, .slot-bottom-left, .slot-bottom-right) {
+  position: static;
+  max-width: 100%;
+  align-items: center;
+}
+.page[data-column] .slot-free {
+  position: static;
+  align-items: center;
+}
+.page[data-column] .slot-free .widget.is-visible {
+  position: relative;
+  /* Where free-layout.ts put it applies to the wide page only. */
+  left: auto !important;
+  top: auto !important;
+}
+/* A widget can be as wide as the window here, so the button stays within its width. */
+.page[data-column] .widget-menu-button {
+  right: 0;
+}
+.page[data-column] .slot:has(.is-visible) {
+  padding-block: 12px;
+}
+.page[data-column] .slot:not(:has(.is-visible)) {
+  padding: 0;
+}
+/* The welcome and the widgets below the search bar share a row of the wide page, which one column
+   does not have: there they follow the search bar like everything else. */
+.page[data-column] :is(.slot-below, .welcome) {
+  grid-row: auto;
 }
 
 @media (prefers-reduced-motion: reduce) {

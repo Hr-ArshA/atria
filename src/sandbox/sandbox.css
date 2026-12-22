@@ -16,6 +16,9 @@
 }
 html {
   background: transparent;
+  /* A widget taller than its frame scrolls, with a scrollbar in the colors of the page. */
+  scrollbar-width: thin;
+  scrollbar-color: var(--atria-line) transparent;
 }
 body {
   margin: 0;

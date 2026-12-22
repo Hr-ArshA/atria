@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { markFirstRun } from '../core/first-run.ts';
 import { setLanguage, t } from '../core/i18n.ts';
-import { Arrange, ONE_COLUMN } from './Arrange.tsx';
+import { Arrange } from './Arrange.tsx';
 import { Background } from './Background.tsx';
 import { usePaint, usePlugins, useSettings } from './hooks.ts';
 import { SearchBar } from './SearchBar.tsx';
@@ -11,6 +11,7 @@ import { Welcome } from './Welcome.tsx';
 import { WhatsNew } from './WhatsNew.tsx';
 import { currentVersion, newsFor } from '../core/news.ts';
 import { WidgetMenu } from './WidgetMenu.tsx';
+import { ONE_COLUMN, PageLayout } from './page-layout.ts';
 
 interface OpenMenu {
   id: string;
@@ -36,6 +37,8 @@ export function App() {
   const searchInput = useRef<HTMLInputElement>(null);
   const hadPanelOpen = useRef(false);
   const wasArranging = useRef(false);
+  const page = useRef<HTMLElement>(null);
+  const layout = useRef<PageLayout>(null);
   const menuPlugin = menu && installed.find(({ id }) => id === menu.id);
   useEffect(() => {
     if (menu && !menuPlugin) setMenu(null);
@@ -86,6 +89,16 @@ export function App() {
     return () => document.removeEventListener('keydown', onKeyDown);
   }, [welcome, closeWelcome]);
 
+  // Before the first paint, so a small window never shows the wide layout first.
+  useLayoutEffect(() => {
+    const current = new PageLayout(page.current!);
+    layout.current = current;
+    return () => current.stop();
+  }, []);
+  useLayoutEffect(() => {
+    if (layout.current) layout.current.arranging = arranging;
+  }, [arranging]);
+
   // The native dialog restores focus to the Settings button, which would swallow the next keys.
   // Layout timing puts focus in the search bar before the closed panel can be observed.
   useLayoutEffect(() => {
@@ -113,7 +126,7 @@ export function App() {
   return (
     <>
       {settings && <Background settings={settings.background} />}
-      <main class="page">
+      <main class="page" ref={page}>
         <div class="slot slot-top-left" data-slot="top-left" />
         <div class="slot slot-top-right" data-slot="top-right" />
         <div class="slot slot-above" data-slot="above-search" />

@@ -13,6 +13,7 @@ import {
   type Rect,
   type Size,
 } from './free-layout.ts';
+import { ONE_COLUMN } from './page-layout.ts';
 
 interface Props {
   plugins: InstalledPlugin[];
@@ -22,8 +23,6 @@ interface Props {
 }
 
 const SAVE_DELAY = 200;
-/** The same limits as in page.css, where small windows put everything in one column. */
-export const ONE_COLUMN = '(max-width: 760px), (max-height: 520px)';
 
 const DIRECTIONS: Record<string, [x: number, y: number]> = {
   ArrowLeft: [-1, 0],
