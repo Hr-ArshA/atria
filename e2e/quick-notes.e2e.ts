@@ -35,10 +35,15 @@ test('a typed note survives closing the tab immediately', async () => {
     await page.getByRole('button', { name: 'Add plugin' }).click();
     await page.getByRole('switch', { name: 'Turn on Quick Notes' }).waitFor();
     await page.keyboard.press('Escape');
+    // Closing puts the focus in the search bar, so it must be closed before the note is clicked.
+    await page.locator('dialog.panel').waitFor({ state: 'detached' });
 
     const note = page.frameLocator('iframe[data-plugin=quick-notes]').getByRole('textbox');
     await note.waitFor();
     await note.click();
+    assert.ok(
+      await note.evaluate((field) => field === document.activeElement && document.hasFocus()),
+    );
     const sentence = 'Remember to water the plants before leaving.';
     await page.keyboard.type(sentence, { delay: 15 });
     await page.close({ runBeforeUnload: false });

@@ -108,7 +108,11 @@ export function App() {
     }
     if (!hadPanelOpen.current) return;
     hadPanelOpen.current = false;
-    if (!focusWidget(fromWidget)) searchInput.current?.focus();
+    // Unless the user already put the focus somewhere else, such as into a widget.
+    const active = document.activeElement;
+    const restored =
+      !active || active === document.body || active.matches('.settings-button, [data-widget-menu]');
+    if (restored && !focusWidget(fromWidget)) searchInput.current?.focus();
     setFromWidget(undefined);
   }, [panelOpen]);
 

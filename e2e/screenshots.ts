@@ -53,6 +53,8 @@ async function writeNote(page: Page, text: string) {
   const note = plugin(page, 'quick-notes').getByRole('textbox');
   await note.fill(text);
   await note.blur();
+  // The frame keeps the page's focus, which shows the widget's menu button, so the page lets go too.
+  await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
   await page.waitForTimeout(300);
 }
 
