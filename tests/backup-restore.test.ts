@@ -92,6 +92,7 @@ test('a failed restore removes the image it already stored', async () => {
       created: null,
       settings: normalizeSettings({}),
       image: new Blob([new Uint8Array([1, 2, 3])], { type: 'image/png' }),
+      more: [],
       plugins: [],
       skipped: [],
     }),
@@ -108,6 +109,7 @@ test('a cleanup failure after a committed restore is logged but not thrown', asy
     created: null,
     settings: normalizeSettings({ theme: 'dark' }),
     image: null,
+    more: [],
     plugins: [],
     skipped: [],
   });
@@ -120,6 +122,7 @@ test('a restored setup never shows the welcome, even from a backup made while it
     created: null,
     settings: normalizeSettings({ welcome: true }),
     image: null,
+    more: [],
     plugins: [],
     skipped: [],
   });

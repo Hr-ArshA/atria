@@ -3,7 +3,7 @@ import type { LanguageSetting } from '../core/i18n.ts';
 import { loadImage } from '../core/image.ts';
 import { sameJson } from '../core/json.ts';
 import { applyPaint, cachePaint, paintFrom, type Paint } from '../core/paint.ts';
-import { normalizeSettings, type BackgroundSettings, type Settings } from '../core/settings.ts';
+import { normalizeSettings, type Settings } from '../core/settings.ts';
 import { KEYS, onStorageChange, read, update } from '../core/storage.ts';
 import type { PluginTheme } from '../plugin-api/types.ts';
 import { listInstalled, type InstalledPlugin } from '../plugins/registry.ts';
@@ -127,10 +127,11 @@ export function usePaint(settings: Settings | null, onPainted: () => void): void
 }
 
 /** Object URL of the background image, or null while there is none to show. */
-export function useBackgroundImage({ kind, imageId }: BackgroundSettings): string | null {
+/** An address for the stored image with this id, once it can be drawn; null for none. */
+export function useBackgroundImage(imageId: string | null): string | null {
   const [url, setUrl] = useState<string | null>(null);
   useEffect(() => {
-    if (kind !== 'image' || !imageId) {
+    if (!imageId) {
       setUrl(null);
       return;
     }
@@ -149,7 +150,7 @@ export function useBackgroundImage({ kind, imageId }: BackgroundSettings): strin
     return () => {
       cancelled = true;
     };
-  }, [kind, imageId]);
+  }, [imageId]);
   // An address is given back once another one has taken its place.
   useEffect(
     () => () => {

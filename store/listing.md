@@ -16,7 +16,7 @@ of a release, never the other ones: see [edition.d.ts](../src/edition.d.ts) for 
 > Atria replaces the new tab page with a calm, open space: a background and a search bar. Everything else is optional.
 >
 > • Search or go. Type anywhere on the page. Addresses open directly and everything else is searched with your browser's default search engine.
-> • Your background. An open sky that changes with the time of day, a color, or your own image.
+> • Your background. An open sky that changes with the time of day, a color, or your own images, which can take turns.
 > • Light, dark or system theme. Text stays readable on whatever background you pick.
 > • Only the plugins you want. Clock, Calendar, Bookmarks, Quick Notes, Tasks and a Focus timer are included, and none is turned on until you add it. The calendar shows the Gregorian or the Persian calendar.
 > • Your layout. Put widgets in six places and in any order, or drag them anywhere on the page.
@@ -47,7 +47,7 @@ Upload `atria-<version>-chromium-store.zip`.
 
 | Permission            | Justification                                                                                                                                        |
 | --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `storage`             | Saves the user's settings, background image, chosen widgets and notes on the device.                                                                 |
+| `storage`             | Saves the user's settings, background images, chosen widgets and notes on the device.                                                                |
 | `search`              | Sends what the user submits in the search bar to the browser's default search engine with chrome.search.query, so their search setting is respected. |
 | `bookmarks`, optional | Shows the bookmarks bar in the Bookmarks widget. Requested only when the user adds that widget, and removed with it. Bookmarks are never changed.    |
 

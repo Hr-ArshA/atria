@@ -7,7 +7,7 @@ analytics and no advertising. Its developer receives no data from it.
 
 ## What stays in your browser
 
-- Your settings, and the background image if you choose one.
+- Your settings, and the background images if you choose any.
 - The plugins you added, their options and what they save, such as the text in Quick Notes.
 
 This is kept in the extension's own storage on your device. Removing a plugin deletes what it saved.

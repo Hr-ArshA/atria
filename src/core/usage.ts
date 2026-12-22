@@ -1,4 +1,5 @@
 import { loadImage } from './image.ts';
+import { normalizeSettings } from './settings.ts';
 import { locale } from './i18n.ts';
 import { KEYS } from './storage.ts';
 
@@ -23,7 +24,7 @@ export function fullnessOf(size: number, limit = STORAGE_LIMIT): Fullness {
 export interface Usage {
   /** Settings, the list of plugins, their options and the sites they contacted. */
   settings: number;
-  /** The current background image, which IndexedDB keeps apart from the rest. */
+  /** The background images, which IndexedDB keeps apart from the rest. */
   image: number;
   code: number;
   data: number;
@@ -51,9 +52,10 @@ export function measure(values: Record<string, unknown>, image: number): Usage {
 
 export async function readUsage(): Promise<Usage> {
   const values: Record<string, unknown> = await chrome.storage.local.get(null);
-  const settings = values[KEYS.settings] as { background?: { imageId?: unknown } } | undefined;
-  const imageId = settings?.background?.imageId;
-  const image = typeof imageId === 'string' ? ((await loadImage(imageId))?.size ?? 0) : 0;
+  const { imageId, more } = normalizeSettings(values[KEYS.settings]).background;
+  const ids = imageId ? [imageId, ...more.map(({ id }) => id)] : [];
+  const sizes = await Promise.all(ids.map(async (id) => (await loadImage(id))?.size ?? 0));
+  const image = sizes.reduce((sum, size) => sum + size, 0);
   // Chromium's 10 MB. Firefox gives no number.
   const quota = (chrome.storage.local as { QUOTA_BYTES?: unknown }).QUOTA_BYTES;
   return { ...measure(values, image), quota: typeof quota === 'number' ? quota : null };

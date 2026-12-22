@@ -330,6 +330,33 @@ small {
   outline: 2px solid var(--ink);
   outline-offset: 4px;
 }
+.thumbnails {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.thumbnail {
+  width: 64px;
+  height: 40px;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-inner);
+  background: var(--surface-sunk) center / cover no-repeat;
+}
+.thumbnail[aria-pressed='true'] {
+  box-shadow:
+    inset 0 0 0 2px var(--surface),
+    inset 0 0 0 4px var(--accent);
+}
+.thumbnail:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 4px;
+}
+.image-actions {
+  justify-content: flex-start;
+  flex-wrap: wrap;
+}
 .position-grid {
   display: grid;
   grid-template-columns: repeat(3, 28px);

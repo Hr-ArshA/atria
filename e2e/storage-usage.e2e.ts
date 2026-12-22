@@ -94,12 +94,12 @@ test('the Backup tab shows the parts and the total, and follows changes', async 
   const before = await rows();
   assert.deepEqual(Object.keys(before), [
     'Settings and options',
-    'Background image',
+    'Background images',
     'Plugin code',
     'Plugin data',
     'Total',
   ]);
-  assert.equal(before['Background image'], '0 kB');
+  assert.equal(before['Background images'], '0 kB');
   await page
     .getByText(/^Apart from the image, this uses .+ of the 10 MB this browser allows Atria\.$/)
     .waitFor();
@@ -142,9 +142,9 @@ test('the Backup tab shows the parts and the total, and follows changes', async 
       });
     }, imageId);
   await setImage('storage-test');
-  await waitForRow('Background image', '50 kB');
+  await waitForRow('Background images', '50 kB');
   await setImage(null);
-  await waitForRow('Background image', '0 kB');
+  await waitForRow('Background images', '0 kB');
 
   // Removing the data brings the numbers down at once.
   await page.evaluate(() => chrome.storage.local.remove('plugin-data:quick-notes'));

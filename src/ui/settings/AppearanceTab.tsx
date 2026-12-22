@@ -1,8 +1,16 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { LANGUAGE_SETTINGS, nativeName, t } from '../../core/i18n.ts';
 import { pruneImages, removeImage, saveImage } from '../../core/image.ts';
-import { ACCENTS, MAX_VEIL, type BackgroundSettings, type Settings } from '../../core/settings.ts';
-import type { ChangeSettings } from '../hooks.ts';
+import { imagesOf, withImages } from '../../core/backgrounds.ts';
+import {
+  ACCENTS,
+  MAX_IMAGES,
+  MAX_VEIL,
+  type BackgroundImage,
+  type BackgroundSettings,
+  type Settings,
+} from '../../core/settings.ts';
+import { useBackgroundImage, type ChangeSettings } from '../hooks.ts';
 import { Choice, Section, Select, Toggle } from './fields.tsx';
 
 const SWATCHES = ['#e8e4ee', '#a9c3d9', '#2e4a66', '#2a5448', '#7a3b4a', '#2a2540', '#000000'];
@@ -30,6 +38,20 @@ export function AppearanceTab({ settings, onChange }: Props) {
   }, [background.kind]);
   const setBackground = (values: Partial<BackgroundSettings>) =>
     onChange((current) => ({ ...current, background: { ...current.background, ...values } }));
+  // From the stored list, so that what another tab changed meanwhile is kept.
+  const setImages: ChangeImages = (change) =>
+    onChange((current) => {
+      const images = change(imagesOf(current.background));
+      return {
+        ...current,
+        background: {
+          ...current.background,
+          ...withImages(images),
+          // Without images, the page goes back to the sky.
+          kind: images.length ? 'image' : 'default',
+        },
+      };
+    });
 
   return (
     <>
@@ -83,7 +105,9 @@ export function AppearanceTab({ settings, onChange }: Props) {
         {kind === 'color' && (
           <ColorField color={background.color} onChange={(color) => setBackground({ color })} />
         )}
-        {kind === 'image' && <ImageFields background={background} onChange={setBackground} />}
+        {kind === 'image' && (
+          <ImageFields background={background} onChange={setBackground} onImages={setImages} />
+        )}
       </Section>
 
       <Section title={t('page')}>
@@ -138,11 +162,19 @@ function ColorField({ color, onChange }: { color: string; onChange: (color: stri
   );
 }
 
+type ChangeImages = (change: (images: BackgroundImage[]) => BackgroundImage[]) => Promise<boolean>;
+
 function ImageFields(props: {
   background: BackgroundSettings;
   onChange: (values: Partial<BackgroundSettings>) => Promise<boolean>;
+  onImages: ChangeImages;
 }) {
-  const { background, onChange } = props;
+  const { background, onChange, onImages } = props;
+  const images = imagesOf(background);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  // Another tab may remove the selected image; then the first one is selected.
+  const selected = images.find(({ id }) => id === selectedId) ?? images[0];
+  const index = selected ? images.indexOf(selected) : -1;
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const request = useRef(0);
@@ -169,15 +201,24 @@ function ImageFields(props: {
         await removeImage(id).catch((cause: unknown) => console.error(cause));
         return;
       }
-      const saved = await onChange({
-        kind: 'image',
-        imageId: id,
-        imageLuminance: luminance,
-        imageOpacity: opacity,
+      const image: BackgroundImage = {
+        id,
+        luminance,
+        opacity,
+        fit: 'cover',
+        position: { x: 50, y: 50 },
+      };
+      let kept: string[] = [];
+      const saved = await onImages((list) => {
+        // Another tab may have added images meanwhile; the limit still holds.
+        const next = list.length < MAX_IMAGES ? [...list, image] : list;
+        kept = next.map((item) => item.id);
+        return next;
       });
-      if (saved) {
-        // The setting is committed; remove the old image and any upload left behind by a tab.
-        await pruneImages(id).catch((cause: unknown) => console.error(cause));
+      if (saved && kept.includes(id)) {
+        if (current()) setSelectedId(id);
+        // The setting is committed; remove any upload left behind by a tab.
+        await pruneImages(kept).catch((cause: unknown) => console.error(cause));
       } else {
         await removeImage(id).catch((cause: unknown) => console.error(cause));
         if (current()) setError(t('image.notSaved'));
@@ -189,42 +230,93 @@ function ImageFields(props: {
     }
   };
 
+  const remove = async (id: string) => {
+    setError('');
+    setSelectedId(images[index + 1]?.id ?? images[index - 1]?.id ?? null);
+    if (await onImages((list) => list.filter((item) => item.id !== id))) {
+      await removeImage(id).catch((cause: unknown) => console.error(cause));
+    } else {
+      setError(t('image.notSaved'));
+    }
+  };
+
+  const edit = (id: string, values: Partial<BackgroundImage>) =>
+    onImages((list) => list.map((item) => (item.id === id ? { ...item, ...values } : item)));
+
   return (
     <>
-      <label class="button">
-        {t(busy ? 'image.saving' : background.imageId ? 'image.replace' : 'image.choose')}
-        <input
-          type="file"
-          accept="image/*"
-          class="visually-hidden"
-          disabled={busy}
-          onChange={(event) => {
-            void upload(event.currentTarget.files?.[0]);
-            event.currentTarget.value = '';
-          }}
-        />
-      </label>
+      {images.length > 0 && (
+        <div class="thumbnails" role="group" aria-label={t('image.list')}>
+          {images.map((image, n) => (
+            <Thumbnail
+              key={image.id}
+              id={image.id}
+              label={t('image.number', { n: n + 1, count: images.length })}
+              pressed={image === selected}
+              onClick={() => setSelectedId(image.id)}
+            />
+          ))}
+        </div>
+      )}
+      <div class="field-row image-actions">
+        {images.length < MAX_IMAGES && (
+          <label class="button">
+            {t(busy ? 'image.saving' : images.length ? 'image.add' : 'image.choose')}
+            <input
+              type="file"
+              accept="image/*"
+              class="visually-hidden"
+              disabled={busy}
+              onChange={(event) => {
+                void upload(event.currentTarget.files?.[0]);
+                event.currentTarget.value = '';
+              }}
+            />
+          </label>
+        )}
+        {selected && (
+          <button type="button" class="text-button" onClick={() => void remove(selected.id)}>
+            {t('image.remove', { n: index + 1 })}
+          </button>
+        )}
+      </div>
+      {images.length >= MAX_IMAGES && <p class="hint">{t('image.limit', { count: MAX_IMAGES })}</p>}
       {error && (
         <p class="error" role="alert">
           {error}
         </p>
       )}
-      {background.imageId && (
+      {images.length > 1 && (
+        <Choice
+          label={t('image.rotate')}
+          value={background.rotate}
+          options={[
+            { value: 'off', label: t('image.rotateOff') },
+            { value: 'daily', label: t('image.rotateDaily') },
+            { value: 'tab', label: t('image.rotateTab') },
+          ]}
+          onChange={(rotate) => onChange({ rotate })}
+        />
+      )}
+      {selected && (
         <>
           <Choice
-            label={t('image.size')}
-            value={background.fit}
+            label={images.length > 1 ? t('image.sizeOf', { n: index + 1 }) : t('image.size')}
+            value={selected.fit}
             options={[
               { value: 'cover', label: t('image.fill') },
               { value: 'contain', label: t('image.fit') },
               { value: 'tile', label: t('image.tile') },
             ]}
-            onChange={(fit) => onChange({ fit })}
+            onChange={(fit) => edit(selected.id, { fit })}
           />
-          {background.fit === 'contain' && (
+          {selected.fit === 'contain' && (
             <ColorField color={background.color} onChange={(color) => onChange({ color })} />
           )}
-          <PositionField position={background.position} onChange={onChange} />
+          <PositionField
+            position={selected.position}
+            onChange={({ position }) => edit(selected.id, { position })}
+          />
           <label class="field field-row">
             <span>
               {t('image.overlay')}
@@ -242,6 +334,20 @@ function ImageFields(props: {
         </>
       )}
     </>
+  );
+}
+
+function Thumbnail(props: { id: string; label: string; pressed: boolean; onClick: () => void }) {
+  const url = useBackgroundImage(props.id);
+  return (
+    <button
+      type="button"
+      class="thumbnail"
+      aria-label={props.label}
+      aria-pressed={props.pressed}
+      style={url ? { backgroundImage: `url("${url}")` } : undefined}
+      onClick={props.onClick}
+    />
   );
 }
 

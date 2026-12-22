@@ -14,7 +14,8 @@ its sky changes with the time of day.
 
 - **Search or go.** Type anywhere on the page. Addresses open directly and everything else is
   searched, with your browser's default engine or one you choose. Ctrl+Enter opens a new tab.
-- **Your background.** The open sky, a color, or your own image with size, focus and overlay.
+- **Your background.** The open sky, a color, or up to five of your own images, each with its own size
+  and focus. They can take turns: a new one each day or in each new tab.
 - **Light, dark or system theme.** Text stays readable on whatever background you pick.
 - **Plugins.** Clock, Calendar, Bookmarks, Quick Notes, Tasks, Focus and Weather are included but not
   installed. The calendar shows the Gregorian or the Persian calendar. Weather uses Open-Meteo and
@@ -23,7 +24,7 @@ its sky changes with the time of day.
 - **Your layout.** Put widgets in six places and in any order, or drag them anywhere on the page.
   Each widget's own menu opens its options, moves it or removes it. For a different page at work, use
   another browser profile: each one has its own Atria, with its own plugins and layout.
-- **Backup.** Save your settings, background image, plugins and their data to one file, and restore it
+- **Backup.** Save your settings, background images, plugins and their data to one file, and restore it
   in any browser that runs Atria.
 - **Your language.** English and Persian so far, with right-to-left layout. You can
   [add yours](docs/translating.md).

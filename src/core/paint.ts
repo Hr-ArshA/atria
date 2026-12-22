@@ -1,4 +1,13 @@
-import { ACCENTS, BACKGROUND_KINDS, isHexColor, THEMES, type Settings } from './settings.ts';
+import { imagesOf, shownIndex, tabSeed } from './backgrounds.ts';
+import {
+  ACCENTS,
+  BACKGROUND_KINDS,
+  isHexColor,
+  MAX_IMAGES,
+  ROTATIONS,
+  THEMES,
+  type Settings,
+} from './settings.ts';
 
 export type Scheme = 'light' | 'dark';
 export type Phase = 'dawn' | 'day' | 'dusk' | 'night';
@@ -13,16 +22,24 @@ export interface Paint {
   /** Brightness of the background on its own, or null when it follows the theme. */
   luminance: number | null;
   veil: number;
+  /**
+   * With several images, the brightness of each and how one is chosen, so that a new tab knows the
+   * ink of the image it is about to show. `luminance` is then that of the first. Missing otherwise.
+   */
+  images?: number[];
+  rotate?: Settings['background']['rotate'];
 }
 
 const CACHE_KEY = 'atria:paint';
 
 export function paintFrom({ theme, accent, background }: Settings): Paint {
-  const { kind, color, imageLuminance, imageOpacity } = background;
-  // The color shows through where the image is transparent, so a new color changes the ink too.
-  const behind = (1 - imageOpacity) * hexLuminance(color);
+  const { kind, color } = background;
+  // The color shows through where an image is transparent, so a new color changes the ink too.
+  const images = imagesOf(background).map(
+    ({ luminance, opacity }) => luminance + (1 - opacity) * hexLuminance(color),
+  );
   const luminance =
-    kind === 'image' ? imageLuminance + behind : kind === 'color' ? hexLuminance(color) : null;
+    kind === 'image' ? (images[0] ?? null) : kind === 'color' ? hexLuminance(color) : null;
   return {
     theme,
     accent,
@@ -30,6 +47,7 @@ export function paintFrom({ theme, accent, background }: Settings): Paint {
     color,
     luminance,
     veil: kind === 'image' ? background.veil / 100 : 0,
+    ...(kind === 'image' && images.length > 1 && { images, rotate: background.rotate }),
   };
 }
 
@@ -62,11 +80,17 @@ export function applyPaint(paint: Paint): void {
   const root = document.documentElement;
   const scheme = resolveScheme(paint.theme, matchMedia('(prefers-color-scheme: dark)').matches);
   root.dataset.scheme = scheme;
-  root.dataset.ground = resolveGround(paint, scheme);
+  root.dataset.ground = resolveGround({ ...paint, luminance: shownLuminance(paint) }, scheme);
   root.dataset.background = paint.kind;
   root.dataset.accent = paint.accent ?? ACCENTS[0];
   root.dataset.phase = phaseAt(new Date().getHours());
   root.style.setProperty('--background-color', paint.color);
+}
+
+/** The brightness of the image this tab shows, which may change at midnight. */
+function shownLuminance({ luminance, images, rotate }: Paint): number | null {
+  if (!images || !rotate) return luminance;
+  return images[shownIndex(rotate, images.length, Date.now(), tabSeed())] ?? luminance;
 }
 
 /** localStorage is the only store that can be read before the first paint. */
@@ -97,6 +121,11 @@ function isPaint(value: unknown): value is Paint {
     BACKGROUND_KINDS.includes(paint.kind as Paint['kind']) &&
     isHexColor(paint.color) &&
     (paint.luminance === null || isShare(paint.luminance)) &&
-    isShare(paint.veil)
+    isShare(paint.veil) &&
+    (paint.images === undefined ||
+      (Array.isArray(paint.images) &&
+        paint.images.length <= MAX_IMAGES &&
+        paint.images.every(isShare) &&
+        ROTATIONS.includes(paint.rotate as Settings['background']['rotate'])))
   );
 }

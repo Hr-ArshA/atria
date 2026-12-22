@@ -185,3 +185,29 @@ test('a chosen widget size is backed up, and restored while the plugin still off
   content.plugins[0].size = 'huge';
   assert.equal(parseBackup(JSON.stringify(content), [])!.plugins[0]?.size, undefined);
 });
+
+test('images after the first come back with their size and focus; older files have none', async () => {
+  const content = await example();
+  assert.deepEqual(content.images, []);
+  const png = 'data:image/png;base64,iVBORw0KGgo=';
+  const parsed = parse({
+    ...content,
+    image: png,
+    images: [
+      { image: png, fit: 'tile', position: { x: 0, y: 100 } },
+      { image: png, fit: 'nonsense', position: null },
+    ],
+  });
+  assert.deepEqual(
+    parsed.more.map(({ blob, fit, position }) => [blob.type, fit, position]),
+    [
+      ['image/png', 'tile', { x: 0, y: 100 }],
+      ['image/png', 'cover', { x: 50, y: 50 }],
+    ],
+  );
+  const { images: _, ...older } = content;
+  assert.deepEqual(parse(older).more, []);
+  for (const images of ['no', [{ image: 'data:text/html;base64,PGI+' }], [null]]) {
+    assert.throws(() => parse({ ...content, images }), /image/i);
+  }
+});

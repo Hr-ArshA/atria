@@ -50,24 +50,25 @@ export async function removeImage(id: string): Promise<void> {
   await withStore('readwrite', (store) => store.delete(id));
 }
 
-/** Removes every stored image except this one, such as leftovers from an interrupted upload. */
-export async function pruneImages(id: string): Promise<void> {
+/** Removes every stored image except these, such as leftovers from an interrupted upload. */
+export async function pruneImages(keep: string[]): Promise<void> {
   await withStore('readwrite', (store) => {
     const keys = store.getAllKeys();
     keys.onsuccess = () => {
       for (const key of keys.result) {
-        if (key !== id) store.delete(key);
+        if (!keep.includes(String(key))) store.delete(key);
       }
     };
     return keys;
   });
 }
 
-/** Leaves this image as the only one, or none. */
-export async function replaceImages(image: { id: string; blob: Blob } | null): Promise<void> {
+/** Leaves these images as the only ones, or none. */
+export async function replaceImages(images: { id: string; blob: Blob }[]): Promise<void> {
   await withStore('readwrite', (store) => {
-    const cleared = store.clear();
-    return image ? (store.put(image.blob, image.id) as IDBRequest) : cleared;
+    let last: IDBRequest = store.clear();
+    for (const { id, blob } of images) last = store.put(blob, id);
+    return last;
   });
 }
 

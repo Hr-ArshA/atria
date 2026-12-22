@@ -37,7 +37,14 @@ is easier to recover from than an error page.
 flash before a dark theme loads. `boot.js` applies the cached look before the first paint.
 
 **Text color follows the background.** Brightness is measured when an image is uploaded. Whatever sits
-on the background, plugins included, uses the result together with the overlay strength.
+on the background, plugins included, uses the result together with the overlay strength. With several
+images, the cached look holds the brightness of each and how they take turns, so `boot.js` knows the
+ink of the image a tab is about to show. One image a day changes at local midnight; one per tab counts
+tabs in `localStorage` and keeps each tab's number in `sessionStorage`, so a reload keeps its image.
+
+**The first image stays where 0.3 stored it.** Settings keep it in `imageId` and the fields beside it,
+and the others in `background.more`. A backup does the same with `image` and `images`, so an older
+version still reads the first image.
 
 **Translations are plain JSON inside the bundle.** Extensions have a system for this, but it only follows
 the browser's language, and many people read another one. It is used only for the description that the
@@ -61,7 +68,7 @@ one of the six places, which is also stored for older versions of Atria.
 |                        | `plugin-config:<id>`  | Values of the plugin's settings                          |
 |                        | `plugin-data:<id>`    | What the plugin stored                                   |
 |                        | `plugin-network:<id>` | Sites its requests went to: counts per day, last 7 days  |
-| IndexedDB `atria`      | `images`              | The background image, at most 3840 pixels wide           |
+| IndexedDB `atria`      | `images`              | The background images, at most 3840 pixels wide          |
 | `localStorage`         | `atria:paint`         | The cached look                                          |
 |                        | `atria:language`      | The chosen language, needed before the settings are read |
 

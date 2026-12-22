@@ -247,7 +247,7 @@ test('the open sky fades to a new theme or time of day, unless motion is reduced
   await page.close();
 });
 
-test('a new background image takes the place of the old one without a gap', async () => {
+test('the next background image takes the place of the old one without a gap', async () => {
   const page = await openTab();
   const upload = async (color: string) => {
     const bytes = await page.evaluate(async (fill) => {
@@ -281,7 +281,11 @@ test('a new background image takes the place of the old one without a gap', asyn
       }
     }).observe(document.body, { childList: true, subtree: true });
   });
+  // A second image comes after the first; removing the first shows it.
   await upload('#3060c0');
+  await page.getByRole('button', { name: 'Image 2 of 2' }).waitFor();
+  await page.getByRole('button', { name: 'Image 1 of 2' }).click();
+  await page.getByRole('button', { name: 'Remove image 1' }).click();
   await page.waitForFunction(
     (old) => document.querySelector('.background-image')?.getAttribute('style') !== old,
     before,

@@ -7,11 +7,25 @@ export const ACCENTS = ['indigo', 'teal', 'green', 'amber', 'violet'] as const;
 export const BACKGROUND_KINDS = ['default', 'color', 'image'] as const;
 export const BACKGROUND_FITS = ['cover', 'contain', 'tile'] as const;
 export const MAX_VEIL = 90;
+/** How many of the user's own images Atria keeps at once. */
+export const MAX_IMAGES = 5;
+/** Which image a new tab shows: the first, one for each day, or one for each new tab. */
+export const ROTATIONS = ['off', 'daily', 'tab'] as const;
 
 export type Theme = (typeof THEMES)[number];
 export type Accent = (typeof ACCENTS)[number];
 export type BackgroundKind = (typeof BACKGROUND_KINDS)[number];
 export type BackgroundFit = (typeof BACKGROUND_FITS)[number];
+export type Rotation = (typeof ROTATIONS)[number];
+
+/** One of the user's images, with its own brightness, size and focal point. */
+export interface BackgroundImage {
+  id: string;
+  luminance: number;
+  opacity: number;
+  fit: BackgroundFit;
+  position: { x: number; y: number };
+}
 
 export interface BackgroundSettings {
   kind: BackgroundKind;
@@ -28,6 +42,12 @@ export interface BackgroundSettings {
   position: { x: number; y: number };
   /** Strength of the overlay on top of an image, 0 to MAX_VEIL percent. */
   veil: number;
+  /**
+   * The images after the first. The first stays in the fields above, as before there were several,
+   * so that what older versions stored and read keeps its meaning. See `imagesOf`.
+   */
+  more: BackgroundImage[];
+  rotate: Rotation;
 }
 
 export interface Settings {
@@ -62,6 +82,8 @@ export const DEFAULT_SETTINGS: Settings = {
     fit: 'cover',
     position: { x: 50, y: 50 },
     veil: 20,
+    more: [],
+    rotate: 'off',
   },
   interface: { quietSettingsButton: false },
   welcome: false,
@@ -127,6 +149,8 @@ export function normalizeSettings(stored: unknown): Settings {
         y: inRange(position.y, 0, 100, d.background.position.y),
       },
       veil: inRange(background.veil, 0, MAX_VEIL, d.background.veil),
+      more: imageId ? moreImages(background.more, imageId) : [],
+      rotate: oneOf(ROTATIONS, background.rotate, d.background.rotate),
     },
     interface: {
       quietSettingsButton: asBoolean(ui.quietSettingsButton, d.interface.quietSettingsButton),
@@ -134,4 +158,27 @@ export function normalizeSettings(stored: unknown): Settings {
     welcome: asBoolean(raw.welcome, d.welcome),
     seenVersion: /^\d+\.\d+\.\d+$/.test(String(raw.seenVersion)) ? String(raw.seenVersion) : '',
   };
+}
+
+/** The images after the first, each checked, without repeats, and no more than the limit. */
+function moreImages(value: unknown, first: string): BackgroundImage[] {
+  if (!Array.isArray(value)) return [];
+  const seen = new Set([first]);
+  return value.flatMap((item): BackgroundImage[] => {
+    const raw = asObject(item);
+    const position = asObject(raw.position);
+    if (typeof raw.id !== 'string' || !raw.id || seen.has(raw.id) || seen.size >= MAX_IMAGES) {
+      return [];
+    }
+    seen.add(raw.id);
+    return [
+      {
+        id: raw.id,
+        luminance: inRange(raw.luminance, 0, 1, 0.5),
+        opacity: inRange(raw.opacity, 0, 1, 1),
+        fit: oneOf(BACKGROUND_FITS, raw.fit, 'cover'),
+        position: { x: inRange(position.x, 0, 100, 50), y: inRange(position.y, 0, 100, 50) },
+      },
+    ];
+  });
 }

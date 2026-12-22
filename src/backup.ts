@@ -1,6 +1,12 @@
 import { t } from './core/i18n.ts';
 import { loadImage, prepareImage, putImage, removeImage, replaceImages } from './core/image.ts';
-import { normalizeSettings, type Settings } from './core/settings.ts';
+import { withImages } from './core/backgrounds.ts';
+import {
+  MAX_IMAGES,
+  normalizeSettings,
+  type BackgroundImage,
+  type Settings,
+} from './core/settings.ts';
 import { KEYS, read, replaceAll, update, write } from './core/storage.ts';
 import { PLACEMENTS, type Placement, type PluginManifest } from './plugin-api/types.ts';
 import { dataSize, STORAGE_LIMIT } from './core/usage.ts';
@@ -42,9 +48,17 @@ export interface Backup {
   created: Date | null;
   settings: Settings;
   image: Blob | null;
+  /** The images after the first, each with its size and focal point. */
+  more: ExtraImage[];
   plugins: RestoredPlugin[];
   /** Names of plugins that this edition or version of Atria cannot run. */
   skipped: string[];
+}
+
+export interface ExtraImage {
+  blob: Blob;
+  fit: BackgroundImage['fit'];
+  position: BackgroundImage['position'];
 }
 
 export class BackupError extends Error {}
@@ -81,6 +95,15 @@ export async function createBackup(): Promise<Blob> {
     created: new Date().toISOString(),
     settings,
     image: image ? await toDataUri(image) : null,
+    // Apart from "image", so that an older Atria still restores the first one.
+    images: (
+      await Promise.all(
+        settings.background.more.map(async ({ id, fit, position }) => {
+          const blob = await loadImage(id);
+          return blob ? [{ image: await toDataUri(blob), fit, position }] : [];
+        }),
+      )
+    ).flat(),
     plugins,
   };
   return new Blob([JSON.stringify(content, null, 2)], { type: 'application/json' });
@@ -123,6 +146,7 @@ export function parseBackup(text: string, bundled: PluginPackage[]): Backup {
     created: Number.isNaN(created.getTime()) ? null : created,
     settings: normalizeSettings(json.settings),
     image: json.image === null || json.image === undefined ? null : fromDataUri(json.image),
+    more: parseImages(json.images),
     plugins,
     skipped,
   };
@@ -191,15 +215,35 @@ function parsePlugin(raw: Values, id: string, bundled: PluginPackage[]): Restore
   };
 }
 
+/** The images after the first, from a backup made since there can be several. */
+function parseImages(value: unknown): ExtraImage[] {
+  if (value === undefined) return [];
+  if (!Array.isArray(value)) throw new BackupError(t('backup.imageDamaged'));
+  return value.slice(0, MAX_IMAGES - 1).map((raw: unknown) => {
+    if (!isObject(raw)) throw new BackupError(t('backup.imageDamaged'));
+    // The same checks as the settings make, with the image's own id filled in later.
+    const [checked] = normalizeSettings({
+      background: {
+        imageId: 'first',
+        more: [{ id: 'image', fit: raw.fit, position: raw.position }],
+      },
+    }).background.more;
+    return { blob: fromDataUri(raw.image), fit: checked!.fit, position: checked!.position };
+  });
+}
+
 /** Replaces everything with the backup. If it cannot be stored, the old setup stays. */
-export async function restoreBackup({ settings, image, plugins }: Backup): Promise<void> {
-  const prepared = image && (await prepareImage(image));
-  const imageId = prepared ? crypto.randomUUID() : null;
-  const background = {
-    ...settings.background,
-    imageId,
-    ...(prepared && { imageLuminance: prepared.luminance, imageOpacity: prepared.opacity }),
-  };
+export async function restoreBackup({ settings, image, more, plugins }: Backup): Promise<void> {
+  const { fit, position } = settings.background;
+  const sources = [...(image ? [{ blob: image, fit, position }] : []), ...more];
+  const prepared = await Promise.all(
+    sources.map(async (source) => ({ ...source, ...(await prepareImage(source.blob)) })),
+  );
+  const stored = prepared.map(({ blob, luminance, opacity, fit, position }) => ({
+    blob,
+    image: { id: crypto.randomUUID(), luminance, opacity, fit, position } as BackgroundImage,
+  }));
+  const background = { ...settings.background, ...withImages(stored.map(({ image }) => image)) };
   const values: Values = {
     // Once more, because an image background without an image has to fall back.
     // A restored setup is not a new one, whenever the backup was made.
@@ -217,14 +261,14 @@ export async function restoreBackup({ settings, image, plugins }: Backup): Promi
   await update(KEYS.plugins, () => []);
   await new Promise((done) => setTimeout(done, STOP_TIMEOUT + 300));
   try {
-    if (prepared && imageId) await putImage(imageId, prepared.blob);
+    for (const { image, blob } of stored) await putImage(image.id, blob);
     await replaceAll(values);
   } catch (error) {
     try {
       await write(KEYS.plugins, previous);
     } finally {
-      if (imageId) {
-        await removeImage(imageId).catch((cleanupError: unknown) =>
+      for (const { image } of stored) {
+        await removeImage(image.id).catch((cleanupError: unknown) =>
           console.warn('The new background image could not be removed.', cleanupError),
         );
       }
@@ -233,7 +277,7 @@ export async function restoreBackup({ settings, image, plugins }: Backup): Promi
   }
   // Everything is in place by now, so cleanup failures must not look like a failed restore.
   try {
-    await replaceImages(prepared && imageId ? { id: imageId, blob: prepared.blob } : null);
+    await replaceImages(stored.map(({ image, blob }) => ({ id: image.id, blob })));
   } catch (error) {
     console.warn('The old background images could not be cleaned up.', error);
   }
