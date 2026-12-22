@@ -1,0 +1,59 @@
+{
+  "id": "focus-timer",
+  "name": "Focus",
+  "version": "1.0.0",
+  "apiVersion": 1,
+  "description": "A focus timer with short and long breaks. Keeps time across tabs and reloads.",
+  "author": "Atria",
+  "icon": "icon.svg",
+  "entry": "main.js",
+  "widget": { "placement": "bottom-left", "width": 280 },
+  "settings": [
+    {
+      "key": "work",
+      "type": "number",
+      "label": "Focus, in minutes",
+      "default": 25,
+      "min": 1,
+      "max": 180
+    },
+    {
+      "key": "short",
+      "type": "number",
+      "label": "Short break, in minutes",
+      "default": 5,
+      "min": 1,
+      "max": 60
+    },
+    {
+      "key": "long",
+      "type": "number",
+      "label": "Long break, in minutes",
+      "default": 15,
+      "min": 1,
+      "max": 60
+    },
+    {
+      "key": "longEvery",
+      "type": "number",
+      "label": "Long break after this many focus sessions",
+      "default": 4,
+      "min": 2,
+      "max": 12
+    },
+    { "key": "sound", "type": "boolean", "label": "Play a sound at the end", "default": true }
+  ],
+  "locales": {
+    "fa": {
+      "name": "تمرکز",
+      "description": "زمان‌سنج تمرکز با استراحت‌های کوتاه و بلند. زمان را در همهٔ برگه‌ها و پس از بارگذاری دوباره نگه می‌دارد.",
+      "settings": {
+        "work": { "label": "تمرکز، به دقیقه" },
+        "short": { "label": "استراحت کوتاه، به دقیقه" },
+        "long": { "label": "استراحت بلند، به دقیقه" },
+        "longEvery": { "label": "استراحت بلند پس از این تعداد جلسهٔ تمرکز" },
+        "sound": { "label": "پخش صدا در پایان" }
+      }
+    }
+  }
+}

@@ -1,0 +1,307 @@
+// @ts-check
+/** @import { AtriaPlugin } from '../../src/plugin-api/types.ts' */
+
+/**
+ * @typedef {'work' | 'short' | 'long'} Mode
+ * @typedef {{ work: number, short: number, long: number, longEvery: number }} Lengths
+ *   Minutes for each mode, and after how many work sessions the long break comes.
+ * @typedef {{ mode: Mode, endsAt: number | null, left: number | null, sessions: number, day: string }} State
+ *   `endsAt` while running; `left`, in milliseconds, while paused; neither when not started.
+ *   `sessions` counts the work sessions finished on `day`.
+ */
+
+export const MODES = /** @type {const} */ (['work', 'short', 'long']);
+const MINUTE = 60_000;
+
+/** @type {State} */
+export const START = { mode: 'work', endsAt: null, left: null, sessions: 0, day: '' };
+
+/** A local calendar day, so that the count starts again each morning. */
+export const dayOf = (/** @type {number} */ time) => {
+  const date = new Date(time);
+  return `${date.getFullYear()}-${date.getMonth() + 1}-${date.getDate()}`;
+};
+
+const isTime = (/** @type {unknown} */ value) =>
+  typeof value === 'number' && Number.isFinite(value) && value >= 0;
+
+/**
+ * The stored state, checked, or the start when there is none or it is damaged.
+ * @param {unknown} value
+ * @returns {State}
+ */
+export function asState(value) {
+  if (typeof value !== 'object' || value === null) return START;
+  const { mode, endsAt, left, sessions, day } = /** @type {Record<string, unknown>} */ (value);
+  return {
+    mode: MODES.includes(/** @type {Mode} */ (mode)) ? /** @type {Mode} */ (mode) : 'work',
+    endsAt: isTime(endsAt) ? /** @type {number} */ (endsAt) : null,
+    left: isTime(left) && !isTime(endsAt) ? /** @type {number} */ (left) : null,
+    sessions:
+      typeof sessions === 'number' && Number.isInteger(sessions) && sessions >= 0 ? sessions : 0,
+    day: typeof day === 'string' ? day : '',
+  };
+}
+
+/**
+ * The lengths from the settings, in whole minutes within the limits of the manifest.
+ * @param {Record<string, unknown>} settings
+ * @returns {Lengths}
+ */
+export function lengthsFrom(settings) {
+  /** @type {(key: string, fallback: number, max: number) => number} */
+  const minutes = (key, fallback, max) => {
+    const value = settings[key];
+    return typeof value === 'number' && Number.isFinite(value)
+      ? Math.min(max, Math.max(1, Math.round(value)))
+      : fallback;
+  };
+  return {
+    work: minutes('work', 25, 180),
+    short: minutes('short', 5, 60),
+    long: minutes('long', 15, 60),
+    longEvery: minutes('longEvery', 4, 12),
+  };
+}
+
+/**
+ * Milliseconds left: counted from the end time, never by ticks, which background tabs slow down.
+ * @param {State} state
+ * @param {Lengths} lengths
+ * @param {number} now
+ */
+export const remaining = (state, lengths, now) =>
+  state.endsAt !== null
+    ? Math.max(0, state.endsAt - now)
+    : (state.left ?? lengths[state.mode] * MINUTE);
+
+/** Sessions finished today; yesterday's do not count. */
+export const sessionsToday = (/** @type {State} */ state, /** @type {number} */ now) =>
+  state.day === dayOf(now) ? state.sessions : 0;
+
+/** @type {(state: State, lengths: Lengths, now: number) => State} */
+export const start = (state, lengths, now) =>
+  state.endsAt !== null
+    ? state
+    : { ...state, endsAt: now + remaining(state, lengths, now), left: null };
+
+/** @type {(state: State, now: number) => State} */
+export const pause = (state, now) =>
+  state.endsAt === null ? state : { ...state, endsAt: null, left: Math.max(0, state.endsAt - now) };
+
+/** Back to the full length of the current mode, from the settings as they are now. */
+export const reset = (/** @type {State} */ state) => ({ ...state, endsAt: null, left: null });
+
+/** @type {(state: State, mode: Mode) => State} */
+export const choose = (state, mode) => ({ ...state, mode, endsAt: null, left: null });
+
+/**
+ * What follows a finished interval: after work a break, the long one every so many sessions, and
+ * after a break work again, waiting to be started. Only the stored state decides the result, so
+ * every open tab that notices the end writes the same thing, and a session is counted once.
+ * @param {State} state
+ * @param {Lengths} lengths
+ * @returns {State}
+ */
+export function finish(state, lengths) {
+  if (state.endsAt === null) return state;
+  if (state.mode !== 'work') return { ...state, mode: 'work', endsAt: null, left: null };
+  const day = dayOf(state.endsAt);
+  const sessions = (state.day === day ? state.sessions : 0) + 1;
+  const mode = sessions % lengths.longEvery === 0 ? 'long' : 'short';
+  return { mode, endsAt: null, left: null, sessions, day };
+}
+
+const STYLE = `
+  #root { padding: 12px 14px 14px; border-radius: var(--atria-radius); background: var(--atria-surface); }
+  .modes { display: flex; gap: 2px; padding: 2px; border-radius: var(--atria-radius); background: var(--atria-surface); }
+  .modes button {
+    flex: 1; padding: 5px 4px; border: 0; border-radius: var(--atria-radius-inner); background: none;
+    color: var(--atria-ink-soft); font-size: 13px;
+  }
+  .modes button:hover { color: var(--atria-ink); }
+  .modes button[aria-pressed=true] { background: var(--atria-accent); color: var(--atria-on-accent); }
+  .time {
+    margin: 10px 0 8px; font-size: 52px; font-weight: 300; line-height: 1; text-align: center;
+    font-variant-numeric: tabular-nums; unicode-bidi: isolate; direction: ltr;
+  }
+  .actions { display: flex; justify-content: center; gap: 8px; }
+  .actions button {
+    min-width: 84px; padding: 7px 14px; border: 1px solid var(--atria-line); border-radius: var(--atria-radius);
+    background: none; color: var(--atria-ink);
+  }
+  .actions button.primary { border-color: transparent; background: var(--atria-accent); color: var(--atria-on-accent); }
+  .actions button:hover { border-color: var(--atria-ink-soft); }
+  .actions button.primary:hover { border-color: transparent; }
+  p { margin: 10px 0 0; color: var(--atria-ink-soft); font-size: 13px; text-align: center; }
+  /* At the top, so that it never adds to the height that the frame follows. */
+  .visually-hidden {
+    position: absolute; top: 0; width: 1px; height: 1px; margin: 0; overflow: hidden;
+    clip-path: inset(50%);
+  }
+`;
+
+const TEXTS = {
+  en: {
+    modes: 'Interval',
+    work: 'Focus',
+    short: 'Short break',
+    long: 'Long break',
+    start: 'Start',
+    resume: 'Resume',
+    pause: 'Pause',
+    reset: 'Reset',
+    timeLeft: 'Time left',
+    sessions: (/** @type {number} */ count) =>
+      count === 0
+        ? 'No focus sessions yet today'
+        : count === 1
+          ? '1 focus session today'
+          : `${count} focus sessions today`,
+    workDone: 'Focus session done. Time for a break.',
+    breakDone: 'Break over. Ready to focus again.',
+  },
+  fa: {
+    modes: 'بازه',
+    work: 'تمرکز',
+    short: 'استراحت کوتاه',
+    long: 'استراحت بلند',
+    start: 'شروع',
+    resume: 'ادامه',
+    pause: 'توقف',
+    reset: 'از نو',
+    timeLeft: 'زمان باقی‌مانده',
+    sessions: (/** @type {number} */ count) =>
+      count === 0
+        ? 'امروز هنوز جلسهٔ تمرکزی نبوده'
+        : `${count.toLocaleString('fa')} جلسهٔ تمرکز امروز`,
+    workDone: 'جلسهٔ تمرکز تمام شد. وقت استراحت است.',
+    breakDone: 'استراحت تمام شد. آمادهٔ تمرکز دوباره.',
+  },
+};
+
+/** A soft two-note chime, made on the spot: a plugin cannot load a sound file from anywhere. */
+function chime(/** @type {AudioContext} */ audio) {
+  const now = audio.currentTime;
+  for (const [index, frequency] of [660, 880].entries()) {
+    const tone = audio.createOscillator();
+    const volume = audio.createGain();
+    tone.type = 'sine';
+    tone.frequency.value = frequency;
+    const at = now + index * 0.22;
+    volume.gain.setValueAtTime(0, at);
+    volume.gain.linearRampToValueAtTime(0.12, at + 0.02);
+    volume.gain.exponentialRampToValueAtTime(0.001, at + 0.9);
+    tone.connect(volume).connect(audio.destination);
+    tone.start(at);
+    tone.stop(at + 1);
+  }
+}
+
+/** @type {AtriaPlugin} */
+export default {
+  async activate(atria) {
+    const language = /** @type {keyof typeof TEXTS} */ (atria.language.split('-')[0]);
+    const texts = TEXTS[language] ?? TEXTS.en;
+    const two = new Intl.NumberFormat(atria.language, { minimumIntegerDigits: 2 });
+    const root = atria.ui.registerWidget();
+    const style = document.createElement('style');
+    style.textContent = STYLE;
+    document.head.append(style);
+
+    root.innerHTML = `
+      <div class="modes" role="group" aria-label="${texts.modes}">
+        ${MODES.map((mode) => `<button type="button" data-mode="${mode}">${texts[mode]}</button>`).join('')}
+      </div>
+      <div class="time" role="timer" aria-label="${texts.timeLeft}"></div>
+      <div class="actions">
+        <button type="button" class="primary toggle"></button>
+        <button type="button" class="reset">${texts.reset}</button>
+      </div>
+      <p class="sessions"></p>
+      <p class="visually-hidden announce" role="status"></p>`;
+    const $ = (/** @type {string} */ selector) =>
+      /** @type {HTMLElement} */ (root.querySelector(selector));
+    const time = $('.time');
+    const toggle = $('.toggle');
+
+    let state = asState(await atria.storage.get('timer'));
+    const lengths = () => lengthsFrom(atria.settings.get());
+    /** Made on the first click, as browsers allow sound only after one. */
+    /** @type {AudioContext | null} */
+    let audio = null;
+
+    const format = (/** @type {number} */ ms) => {
+      const seconds = Math.ceil(ms / 1000);
+      return `${two.format(Math.floor(seconds / 60))}:${two.format(seconds % 60)}`;
+    };
+
+    function render() {
+      const now = Date.now();
+      const left = remaining(state, lengths(), now);
+      const shown = format(left);
+      if (time.textContent !== shown) time.textContent = shown;
+      for (const button of root.querySelectorAll('[data-mode]')) {
+        button.setAttribute(
+          'aria-pressed',
+          String(button.getAttribute('data-mode') === state.mode),
+        );
+      }
+      toggle.textContent =
+        state.endsAt !== null ? texts.pause : state.left !== null ? texts.resume : texts.start;
+      $('.sessions').textContent = texts.sessions(sessionsToday(state, now));
+    }
+
+    /** @param {State} next */
+    async function save(next) {
+      state = next;
+      render();
+      await atria.storage.set('timer', next);
+    }
+
+    /** When the end has passed: on to the next interval, saying so, with the chime if it just ended. */
+    function check() {
+      if (state.endsAt === null || state.endsAt > Date.now()) return;
+      const ended = state.endsAt;
+      const wasWork = state.mode === 'work';
+      void save(finish(state, lengths()));
+      $('.announce').textContent = wasWork ? texts.workDone : texts.breakDone;
+      // Not for an end long past, such as when a tab is opened the next morning.
+      const fresh = Date.now() - ended < 5000;
+      if (fresh && atria.settings.get().sound !== false && !document.hidden) {
+        // After a reload there was no click here yet; the browser may then keep it silent.
+        audio ??= new AudioContext();
+        void audio.resume().then(() => chime(/** @type {AudioContext} */ (audio)));
+      }
+    }
+
+    toggle.addEventListener('click', () => {
+      audio ??= new AudioContext();
+      void audio.resume();
+      const now = Date.now();
+      void save(state.endsAt !== null ? pause(state, now) : start(state, lengths(), now));
+    });
+    $('.reset').addEventListener('click', () => void save(reset(state)));
+    for (const button of root.querySelectorAll('[data-mode]')) {
+      button.addEventListener(
+        'click',
+        () => void save(choose(state, /** @type {Mode} */ (button.getAttribute('data-mode')))),
+      );
+    }
+
+    // Another tab started, paused or finished the timer.
+    atria.on('storage', ({ key, value }) => {
+      if (key !== 'timer') return;
+      state = asState(value);
+      render();
+    });
+    atria.on('settings', render);
+
+    check();
+    render();
+    setInterval(() => {
+      check();
+      render();
+    }, 250);
+  },
+};

@@ -1,0 +1,90 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import {
+  asState,
+  choose,
+  dayOf,
+  finish,
+  lengthsFrom,
+  pause,
+  remaining,
+  reset,
+  sessionsToday,
+  start,
+  START,
+} from '../plugins/focus-timer/main.js';
+
+const LENGTHS = lengthsFrom({});
+const NOON = new Date(2026, 11, 22, 12).getTime();
+const MINUTE = 60_000;
+
+test('the lengths come from the settings, within limits, with defaults', () => {
+  assert.deepEqual(LENGTHS, { work: 25, short: 5, long: 15, longEvery: 4 });
+  assert.deepEqual(lengthsFrom({ work: 50, short: 0, long: 999, longEvery: 2.6 }), {
+    work: 50,
+    short: 1,
+    long: 60,
+    longEvery: 3,
+  });
+});
+
+test('the time left comes from the end time, so slow ticks in a background tab do not matter', () => {
+  assert.equal(remaining(START, LENGTHS, NOON), 25 * MINUTE);
+  const running = start(START, LENGTHS, NOON);
+  assert.equal(running.endsAt, NOON + 25 * MINUTE);
+  assert.equal(remaining(running, LENGTHS, NOON + 10 * MINUTE), 15 * MINUTE);
+  assert.equal(remaining(running, LENGTHS, NOON + 99 * MINUTE), 0);
+  assert.equal(start(running, LENGTHS, NOON + MINUTE), running, 'starting again changes nothing');
+});
+
+test('pause keeps what is left, and resume ends that much later', () => {
+  const paused = pause(start(START, LENGTHS, NOON), NOON + 10 * MINUTE);
+  assert.deepEqual([paused.endsAt, paused.left], [null, 15 * MINUTE]);
+  // A longer focus in the settings does not change a paused interval.
+  assert.equal(remaining(paused, lengthsFrom({ work: 50 }), NOON + 60 * MINUTE), 15 * MINUTE);
+  const resumed = start(paused, LENGTHS, NOON + 60 * MINUTE);
+  assert.equal(resumed.endsAt, NOON + 75 * MINUTE);
+});
+
+test('reset and another interval use the lengths as they are now', () => {
+  const paused = pause(start(START, LENGTHS, NOON), NOON + MINUTE);
+  assert.equal(remaining(reset(paused), lengthsFrom({ work: 40 }), NOON), 40 * MINUTE);
+  const shortBreak = choose(paused, 'short');
+  assert.deepEqual([shortBreak.mode, shortBreak.left, shortBreak.endsAt], ['short', null, null]);
+  assert.equal(remaining(shortBreak, LENGTHS, NOON), 5 * MINUTE);
+});
+
+test('after focus a break, the long one every fourth time, and after a break focus again', () => {
+  let state = START;
+  const modes: string[] = [];
+  for (let round = 0; round < 8; round++) {
+    state = finish(start(state, LENGTHS, NOON), LENGTHS);
+    modes.push(state.mode);
+  }
+  assert.deepEqual(modes, ['short', 'work', 'short', 'work', 'short', 'work', 'long', 'work']);
+  assert.equal(sessionsToday(state, NOON), 4);
+  assert.equal(state.endsAt, null, 'the next interval waits to be started');
+});
+
+test('every tab that sees the end writes the same result, so a session counts once', () => {
+  const running = start(START, LENGTHS, NOON);
+  assert.deepEqual(finish(running, LENGTHS), finish(running, LENGTHS));
+  const done = finish(running, LENGTHS);
+  assert.equal(finish(done, LENGTHS), done, 'nothing more to finish');
+});
+
+test('the count starts again on a new day', () => {
+  const yesterday = { ...START, sessions: 3, day: dayOf(NOON - 24 * 60 * MINUTE) };
+  assert.equal(sessionsToday(yesterday, NOON), 0);
+  assert.equal(finish(start(yesterday, LENGTHS, NOON), LENGTHS).sessions, 1);
+});
+
+test('a damaged stored state falls back piece by piece', () => {
+  assert.deepEqual(asState(null), START);
+  assert.deepEqual(
+    asState({ mode: 'nap', endsAt: -5, left: 'soon', sessions: 1.5, day: 3 }),
+    START,
+  );
+  const both = asState({ mode: 'long', endsAt: NOON, left: MINUTE, sessions: 2, day: 'x' });
+  assert.deepEqual([both.mode, both.endsAt, both.left, both.sessions], ['long', NOON, null, 2]);
+});

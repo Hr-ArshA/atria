@@ -14,7 +14,7 @@ import { launchWithExtension } from './chromium.ts';
 
 const { source } = createRequire(import.meta.url)('axe-core') as { source: string };
 const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
-const WIDGETS = ['Clock', 'Quick Notes', 'Calendar', 'Bookmarks', 'Tasks', 'Weather'];
+const WIDGETS = ['Clock', 'Quick Notes', 'Calendar', 'Bookmarks', 'Tasks', 'Weather', 'Focus'];
 const TABS = ['appearance', 'search', 'plugins', 'backup'];
 
 let context: BrowserContext;
@@ -160,7 +160,15 @@ for (const language of ['en', 'fa'] as const) {
       );
       await page.reload();
       await page.waitForSelector(`html[lang=${language}][data-scheme=${theme}]`);
-      for (const id of ['clock', 'quick-notes', 'calendar', 'bookmarks', 'tasks', 'weather']) {
+      for (const id of [
+        'clock',
+        'quick-notes',
+        'calendar',
+        'bookmarks',
+        'tasks',
+        'weather',
+        'focus-timer',
+      ]) {
         await page.locator(`iframe[data-plugin=${id}].is-visible`).waitFor();
       }
       const problems = await scan('page');
