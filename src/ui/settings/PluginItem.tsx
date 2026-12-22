@@ -19,6 +19,7 @@ import {
 } from '../../plugins/manifest.ts';
 import {
   load,
+  setBackgroundOpacity,
   setConfigValue,
   setEnabled,
   setPlacement,
@@ -28,7 +29,7 @@ import {
 } from '../../plugins/registry.ts';
 import { readActivity, type HostSummary } from '../../plugins/activity.ts';
 import { dataSize, formatSize, fullnessOf, STORAGE_LIMIT } from '../../core/usage.ts';
-import { placementOf, type PluginStatus } from '../../plugins/runtime.ts';
+import { placementOf, surfaceOpacityOf, type PluginStatus } from '../../plugins/runtime.ts';
 import type { PluginPackage } from '../../plugins/sources.ts';
 import { Select, Toggle } from './fields.tsx';
 
@@ -122,6 +123,7 @@ export function PluginItem({ plugin, status, onReview, handle, style, dragged, o
             onChange={(size) => void setSize(id, size).catch(console.error)}
           />
         )}
+        {manifest.widget && <BackgroundOpacityField id={id} value={plugin.backgroundOpacity} />}
         <PluginConfig id={id} fields={manifest.settings} source={plugin.manifest} />
         {plugin.manifest.permissions.includes('network') && <SitesContacted id={id} />}
         <PluginStorage id={id} name={name} />
@@ -134,6 +136,59 @@ export function PluginItem({ plugin, status, onReview, handle, style, dragged, o
         <RemoveButton name={name} onRemove={() => void uninstall(id)} />
       </details>
     </li>
+  );
+}
+
+/** Reads the active ground's default surface opacity so the slider starts where the theme is. */
+function useDefaultSurfaceOpacity(): number {
+  const read = () =>
+    surfaceOpacityOf(
+      getComputedStyle(document.documentElement).getPropertyValue('--ground-surface').trim(),
+    ) ?? 55;
+  const [opacity, setOpacity] = useState(read);
+  useEffect(() => {
+    setOpacity(read());
+    const observer = new MutationObserver(() => setOpacity(read()));
+    observer.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ['data-ground'],
+    });
+    return () => observer.disconnect();
+  }, []);
+  return opacity;
+}
+
+function BackgroundOpacityField(props: { id: string; value: number | undefined }) {
+  const { id, value } = props;
+  const fallback = useDefaultSurfaceOpacity();
+  return (
+    <>
+      <label class="field field-row">
+        <span>
+          {t('plugin.backgroundOpacity')}
+          <small>{t('plugin.backgroundOpacityHint')}</small>
+        </span>
+        <input
+          type="range"
+          min="0"
+          max="100"
+          step="5"
+          value={value ?? fallback}
+          onInput={(event) =>
+            void setBackgroundOpacity(id, event.currentTarget.valueAsNumber).catch(console.error)
+          }
+        />
+      </label>
+      {value !== undefined && (
+        <button
+          type="button"
+          class="text-button"
+          onClick={() => void setBackgroundOpacity(id, undefined).catch(console.error)}
+        >
+          {t('plugin.backgroundOpacityReset')}
+        </button>
+      )}
+    </>
   );
 }
 
