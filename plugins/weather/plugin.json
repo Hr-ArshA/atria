@@ -1,0 +1,36 @@
+{
+  "id": "weather",
+  "name": "Weather",
+  "version": "1.0.0",
+  "apiVersion": 1,
+  "description": "The weather now and in the next days, for a city you choose. From Open-Meteo, no account needed.",
+  "author": "Atria",
+  "icon": "icon.svg",
+  "entry": "main.js",
+  "permissions": ["network", "links"],
+  "hosts": ["https://api.open-meteo.com", "https://geocoding-api.open-meteo.com"],
+  "widget": { "placement": "top-left", "width": 300 },
+  "settings": [
+    {
+      "key": "unit",
+      "type": "select",
+      "label": "Temperature",
+      "default": "celsius",
+      "options": [
+        { "value": "celsius", "label": "Celsius" },
+        { "value": "fahrenheit", "label": "Fahrenheit" }
+      ]
+    },
+    { "key": "forecast", "type": "boolean", "label": "Show the next days", "default": true }
+  ],
+  "locales": {
+    "fa": {
+      "name": "آب‌وهوا",
+      "description": "وضعیت هوای اکنون و روزهای آینده، برای شهری که انتخاب می‌کنید. از Open-Meteo، بدون نیاز به حساب کاربری.",
+      "settings": {
+        "unit": { "label": "دما", "options": { "celsius": "سلسیوس", "fahrenheit": "فارنهایت" } },
+        "forecast": { "label": "نمایش روزهای آینده" }
+      }
+    }
+  }
+}

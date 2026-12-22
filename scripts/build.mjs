@@ -20,10 +20,18 @@ if (!['chromium', 'firefox', 'e2e'].includes(target)) throw new Error(`Unknown t
 const out = `${outRoot}/${target}${store ? '-store' : ''}`;
 const readJson = async (path) => JSON.parse(await readFile(path, 'utf8'));
 
-// Bundled plugins are whatever folders exist, so the core never names one of them.
-const plugins = (await readdir('plugins', { withFileTypes: true }))
+// Bundled plugins are whatever folders exist, so the core never names one of them. The store
+// edition reaches no host, so it leaves out those that need one, such as Weather. See PRIVACY.md.
+const folders = (await readdir('plugins', { withFileTypes: true }))
   .filter((entry) => entry.isDirectory())
   .map(({ name }) => name);
+const needsNetwork = async (name) =>
+  ((await readJson(`plugins/${name}/plugin.json`)).permissions ?? []).includes('network');
+const plugins = store
+  ? (
+      await Promise.all(folders.map(async (name) => ((await needsNetwork(name)) ? [] : [name])))
+    ).flat()
+  : folders;
 
 async function writeStaticFiles() {
   const { version } = await readJson('package.json');
@@ -40,15 +48,25 @@ async function writeStaticFiles() {
   } else {
     manifest.minimum_chrome_version = '126';
   }
+  // The hosts that the included plugins declare, such as the weather service, for the tests.
+  const includedHosts = (
+    await Promise.all(
+      plugins.map(async (name) => (await readJson(`plugins/${name}/plugin.json`)).hosts ?? []),
+    )
+  ).flat();
   if (target === 'e2e') {
     // Automated browsers cannot click the browser's own permission prompts.
     manifest.permissions.push(...manifest.optional_permissions);
     manifest.optional_permissions = [];
-    manifest.host_permissions = ['http://localhost/*', 'http://127.0.0.1/*'];
+    manifest.host_permissions = [
+      'http://localhost/*',
+      'http://127.0.0.1/*',
+      ...includedHosts.map((host) => `${host}/*`),
+    ];
   }
 
   if (store) {
-    // Only plugins from other places need to reach a host.
+    // Only plugins from other places, or included ones left out above, need to reach a host.
     delete manifest.optional_host_permissions;
     const policy = manifest.content_security_policy;
     policy.extension_pages = policy.extension_pages.replace(
@@ -68,6 +86,9 @@ async function writeStaticFiles() {
   }
   await writeBrowserTexts();
   await cp('plugins', `${out}/plugins`, { recursive: true });
+  for (const name of folders.filter((name) => !plugins.includes(name))) {
+    await rm(`${out}/plugins/${name}`, { recursive: true });
+  }
 
   for (const name of plugins) {
     const { id, entry } = await readJson(`plugins/${name}/plugin.json`);

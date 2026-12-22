@@ -14,7 +14,7 @@ import { launchWithExtension } from './chromium.ts';
 
 const { source } = createRequire(import.meta.url)('axe-core') as { source: string };
 const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
-const WIDGETS = ['Clock', 'Quick Notes', 'Calendar', 'Bookmarks', 'Tasks'];
+const WIDGETS = ['Clock', 'Quick Notes', 'Calendar', 'Bookmarks', 'Tasks', 'Weather'];
 const TABS = ['appearance', 'search', 'plugins', 'backup'];
 
 let context: BrowserContext;
@@ -93,6 +93,10 @@ before(async () => {
     colorScheme: 'light',
     locale: 'en-US',
   });
+  // Weather never reaches the real service; it shows what is stored below, with a forecast.
+  await context.route(/^https:\/\/(api|geocoding-api)\.open-meteo\.com\//, (route) =>
+    route.fulfill({ status: 503, body: 'Unavailable' }),
+  );
   page = await context.newPage();
   await page.goto('chrome://newtab/');
   await page.waitForSelector('.background');
@@ -111,6 +115,29 @@ before(async () => {
           { id: 'a', text: 'Water the plants', done: false },
           { id: 'b', text: 'Call the bank', done: true },
         ],
+      },
+      'plugin-data:weather': {
+        city: {
+          name: 'Tehran',
+          region: 'Tehran Province, Iran',
+          latitude: 35.69,
+          longitude: 51.42,
+        },
+        weather: {
+          key: '35.69,51.42,celsius',
+          at: Date.now(),
+          weather: {
+            temperature: 7,
+            code: 2,
+            day: true,
+            days: [
+              { date: '2026-12-23', code: 45, high: 8, low: 0 },
+              { date: '2026-12-24', code: 61, high: 10, low: 2 },
+              { date: '2026-12-25', code: 0, high: 12, low: 3 },
+              { date: '2026-12-26', code: 73, high: 4, low: -2 },
+            ],
+          },
+        },
       },
     }),
   );
@@ -133,7 +160,7 @@ for (const language of ['en', 'fa'] as const) {
       );
       await page.reload();
       await page.waitForSelector(`html[lang=${language}][data-scheme=${theme}]`);
-      for (const id of ['clock', 'quick-notes', 'calendar', 'bookmarks', 'tasks']) {
+      for (const id of ['clock', 'quick-notes', 'calendar', 'bookmarks', 'tasks', 'weather']) {
         await page.locator(`iframe[data-plugin=${id}].is-visible`).waitFor();
       }
       const problems = await scan('page');

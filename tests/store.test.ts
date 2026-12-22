@@ -14,6 +14,13 @@ const pluginFolders = readdirSync('plugins', { withFileTypes: true })
   .filter((entry) => entry.isDirectory())
   .map(({ name }) => name)
   .sort();
+/** The store edition reaches no host, so it leaves out the included plugins that need one. */
+const offlineFolders = pluginFolders.filter(
+  (folder) =>
+    !(JSON.parse(readFileSync(`plugins/${folder}/plugin.json`, 'utf8')).permissions ?? []).includes(
+      'network',
+    ),
+);
 const localeFiles = readdirSync('src/locales').filter((file) => file.endsWith('.json'));
 
 const outRoot = await mkdtemp(join(tmpdir(), 'atria-store-test-'));
@@ -100,8 +107,13 @@ for (const target of TARGETS) {
     assert.match(policy, /script-src 'self';/);
     assert.ok(read('sandbox.html').includes(policy.replace(/^sandbox [^;]+; /, '')));
 
-    assert.deepEqual(JSON.parse(read('plugins/index.json')).sort(), pluginFolders);
-    for (const folder of pluginFolders) {
+    assert.ok(offlineFolders.length < pluginFolders.length, 'Weather is left out');
+    assert.deepEqual(JSON.parse(read('plugins/index.json')).sort(), offlineFolders);
+    for (const folder of pluginFolders.filter((folder) => !offlineFolders.includes(folder))) {
+      assert.ok(!existsSync(`${dir}/plugins/${folder}`), `${folder} is left out`);
+    }
+    assert.ok(!sandbox.includes('open-meteo'), 'Weather is not in sandbox.js');
+    for (const folder of offlineFolders) {
       assert.ok(existsSync(`${dir}/plugins/${folder}/plugin.json`), `${folder}/plugin.json`);
       const entry = pluginEntry(folder);
       assert.ok(!existsSync(`${dir}/plugins/${folder}/${entry}`), `${folder}/${entry}`);

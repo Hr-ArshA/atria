@@ -42,7 +42,8 @@ Then choose **Load a plugin you are developing** and enter `http://localhost:432
 not running, Atria uses the last version it loaded.
 
 The folders in [`plugins`](../plugins) are complete examples: Clock uses settings, Bookmarks uses
-permissions, Quick Notes uses storage, and Tasks keeps a list in step between tabs.
+permissions, Quick Notes uses storage, Tasks keeps a list in step between tabs, and Weather uses the
+network and keeps the last answer for new tabs.
 
 ## Where a plugin runs
 
