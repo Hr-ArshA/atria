@@ -12,7 +12,7 @@ import { PluginsTab } from './PluginsTab.tsx';
 import { SearchTab } from './SearchTab.tsx';
 
 const TABS = ['appearance', 'search', 'plugins', 'backup'] as const;
-type Tab = (typeof TABS)[number];
+export type Tab = (typeof TABS)[number];
 /** There is only ever one settings panel. */
 const PANEL_ID = 'settings-section';
 const tabId = (tab: Tab) => `settings-tab-${tab}`;
@@ -75,13 +75,15 @@ interface Props {
   pluginStatus: Record<string, PluginStatus>;
   onArrange: () => void;
   onClose: () => void;
+  /** The section to open with. */
+  tab?: Tab;
 }
 
 /** A modal dialog without a backdrop, so every change is visible on the page behind it. */
 export function SettingsPanel(props: Props) {
   const { settings, onChange, plugins, pluginStatus, onArrange, onClose } = props;
   const dialog = useRef<HTMLDialogElement>(null);
-  const [tab, setTab] = useState<(typeof TABS)[number]>('appearance');
+  const [tab, setTab] = useState<Tab>(props.tab ?? 'appearance');
   /** Whether the button of the current click went down beside the panel. */
   const pressedBeside = useRef(false);
   useLayoutEffect(() => dialog.current?.showModal(), []);

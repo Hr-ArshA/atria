@@ -116,6 +116,17 @@ async function listBundledIds(): Promise<string[]> {
   return (await fetch(chrome.runtime.getURL('plugins/index.json'))).json();
 }
 
+/**
+ * The plugins the welcome offers to add with one click, from `plugins/starters.json`. The build
+ * checks that they need no permission; any that would are left out here too.
+ */
+export async function readStarters(): Promise<PluginPackage[]> {
+  const ids: unknown = await (await fetch(chrome.runtime.getURL('plugins/starters.json'))).json();
+  if (!Array.isArray(ids)) return [];
+  const packages = await Promise.all(ids.map((id) => readBundledPackage(String(id))));
+  return packages.filter(({ manifest }) => !manifest.permissions.length && !manifest.hosts.length);
+}
+
 /** All plugins that come with Atria. */
 export async function readBundled(): Promise<PluginPackage[]> {
   return Promise.all((await listBundledIds()).map((id) => readBundledPackage(id)));

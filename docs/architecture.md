@@ -65,6 +65,10 @@ one of the six places, which is also stored for older versions of Atria.
 | `localStorage`         | `atria:paint`         | The cached look                                          |
 |                        | `atria:language`      | The chosen language, needed before the settings are read |
 
+A new install is recognized by having nothing stored at all. The first tab then stores the settings
+with `welcome` set, and every tab shows the welcome until it is closed or a plugin is added. A
+restored backup always has it off.
+
 Updating a plugin replaces its code and manifest only. Settings are checked when read, and a damaged
 field falls back to its default without affecting the rest. Writes that depend on the current value
 hold a Web Lock, so several open tabs do not overwrite each other.

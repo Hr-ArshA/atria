@@ -268,6 +268,8 @@ label {
 /* Settings button */
 .settings-button {
   position: fixed;
+  /* Above the search bar, which can scroll under it in a small window. */
+  z-index: 2;
   right: 20px;
   bottom: 20px;
   display: grid;
@@ -331,4 +333,42 @@ label {
     transition: none !important;
     animation: none !important;
   }
+}
+/* The welcome sits where widgets below the search bar go; it leaves once there is a plugin. */
+.slot-below,
+.welcome {
+  grid-row: 3;
+  grid-column: 1;
+}
+.welcome {
+  align-self: start;
+  margin-top: 28px;
+  padding: 16px 24px 24px;
+  border-radius: var(--radius);
+  background: color-mix(in srgb, var(--surface) 90%, transparent);
+  box-shadow: var(--shadow-float);
+  color: var(--ink);
+  font-size: var(--text-body);
+  animation: appear var(--duration-appear) var(--ease);
+}
+.welcome-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-inline-end: -12px;
+}
+.welcome h2 {
+  margin: 0;
+  font-size: var(--text-title);
+  font-weight: 400;
+}
+.welcome p {
+  margin: 8px 0 0;
+}
+.welcome .actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 16px;
 }

@@ -114,3 +114,14 @@ test('a cleanup failure after a committed restore is logged but not thrown', asy
   assert.equal(warn.mock.callCount(), 1);
   assert.equal((stored.get('settings') as { theme?: string }).theme, 'dark');
 });
+
+test('a restored setup never shows the welcome, even from a backup made while it showed', async () => {
+  await restoreBackup({
+    created: null,
+    settings: normalizeSettings({ welcome: true }),
+    image: null,
+    plugins: [],
+    skipped: [],
+  });
+  assert.equal((stored.get('settings') as { welcome?: boolean }).welcome, false);
+});

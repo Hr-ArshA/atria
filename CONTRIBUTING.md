@@ -20,6 +20,8 @@ support it yet, improving the API is usually the better change.
 - Explain new dependencies. There is one at runtime, and that is deliberate.
 - Follow [docs/design.md](docs/design.md) for anything that shows: colors, corners and motion come
   from its tokens. That includes the plugins that come with Atria.
+- `plugins/starters.json` lists the plugins the welcome on a new install adds in one click. They must
+  not ask for permissions; the build and the tests check that.
 
 Please report security problems privately, as [SECURITY.md](SECURITY.md) describes, and not in an
 issue.

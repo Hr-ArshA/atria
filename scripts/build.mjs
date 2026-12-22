@@ -75,6 +75,16 @@ async function writeStaticFiles() {
     if (store) await rm(`${out}/plugins/${name}/${entry}`);
   }
   await writeFile(`${out}/plugins/index.json`, JSON.stringify(plugins));
+
+  // The welcome adds these with one click, so they must not need anything the user has to allow.
+  for (const id of await readJson('plugins/starters.json')) {
+    if (!plugins.includes(id))
+      throw new Error(`plugins/starters.json names ${id}, which is missing.`);
+    const { permissions = [], hosts = [] } = await readJson(`plugins/${id}/plugin.json`);
+    if (permissions.length || hosts.length) {
+      throw new Error(`plugins/starters.json names ${id}, which asks for permissions.`);
+    }
+  }
 }
 
 /** The few texts that the browser shows itself, in the format it asks for. */

@@ -34,7 +34,10 @@ for (const [language, messages] of Object.entries(LOCALES)) {
 }
 
 test('translations of the included plugins match their settings', async () => {
-  for (const id of await readdir('plugins')) {
+  const folders = (await readdir('plugins', { withFileTypes: true })).filter((entry) =>
+    entry.isDirectory(),
+  );
+  for (const { name: id } of folders) {
     const result = parseManifest(JSON.parse(await readFile(`plugins/${id}/plugin.json`, 'utf8')));
     assert.ok(result.ok, `${id}: ${!result.ok && result.errors.join(' ')}`);
     const { settings, locales = {} } = result.manifest;

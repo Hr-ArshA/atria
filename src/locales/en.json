@@ -89,6 +89,13 @@
   "plugins.developNoAnswer": "Nothing answered at that address. Check that the plugin server is running.",
   "plugins.idTaken": "The id {id} belongs to a plugin that comes with Atria.",
 
+  "welcome.title": "Welcome to Atria",
+  "welcome.text": "This page starts empty on purpose. Apart from the search bar, everything on it is a plugin you choose, such as a clock, a calendar or notes.",
+  "welcome.keep": "If your browser asks whether to keep this new tab page, keep it to go on using Atria.",
+  "welcome.footer": "To hide the footer with Atria's name, right-click it and choose Hide footer on new tab page.",
+  "welcome.start": "Add {names}",
+  "welcome.choose": "Choose plugins",
+  "welcome.close": "Close the welcome",
   "plugin.turnOn": "Turn on {name}",
   "plugin.move": "Move {name}",
   "plugin.moved": "{name} is now {place} of {count}.",

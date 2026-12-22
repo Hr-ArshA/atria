@@ -109,6 +109,9 @@ try {
   await page.goto('chrome://newtab/');
   await page.waitForSelector('.background');
   await setBookmarks(page, PAGES.en);
+  // A new install is welcomed; the pictures show the page as people keep it.
+  await button(page, 'Close the welcome').click();
+  await page.locator('.welcome').waitFor({ state: 'detached' });
   await shoot(page, 'store/screenshot-1-start.png');
 
   await button(page, 'Settings').click();

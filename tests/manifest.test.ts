@@ -30,9 +30,20 @@ test('a minimal manifest is enough', () => {
 });
 
 test('every bundled plugin has a valid manifest', () => {
-  for (const folder of readdirSync('plugins')) {
+  const folders = readdirSync('plugins', { withFileTypes: true }).filter((entry) =>
+    entry.isDirectory(),
+  );
+  for (const { name: folder } of folders) {
     const result = parseManifest(JSON.parse(readFileSync(`plugins/${folder}/plugin.json`, 'utf8')));
     assert.ok(result.ok, folder);
+  }
+  // The welcome adds these without asking, so they must need nothing the user has to allow.
+  const starters: string[] = JSON.parse(readFileSync('plugins/starters.json', 'utf8'));
+  for (const id of starters) {
+    const { permissions = [], hosts = [] } = JSON.parse(
+      readFileSync(`plugins/${id}/plugin.json`, 'utf8'),
+    );
+    assert.deepEqual([...permissions, ...hosts], [], id);
   }
 });
 

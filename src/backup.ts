@@ -199,7 +199,8 @@ export async function restoreBackup({ settings, image, plugins }: Backup): Promi
   };
   const values: Values = {
     // Once more, because an image background without an image has to fall back.
-    [KEYS.settings]: normalizeSettings({ ...settings, background }),
+    // A restored setup is not a new one, whenever the backup was made.
+    [KEYS.settings]: normalizeSettings({ ...settings, background, welcome: false }),
     [KEYS.plugins]: plugins.map(toInstalled),
   };
   for (const { manifest, code, config, data } of plugins) {

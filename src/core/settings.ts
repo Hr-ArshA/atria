@@ -34,6 +34,8 @@ export interface Settings {
   search: { engine: EngineId; customUrl: string; newTab: boolean };
   background: BackgroundSettings;
   interface: { quietSettingsButton: boolean };
+  /** Shown on a new install until it is closed or a plugin is added. Never after an update. */
+  welcome: boolean;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -52,6 +54,7 @@ export const DEFAULT_SETTINGS: Settings = {
     veil: 20,
   },
   interface: { quietSettingsButton: false },
+  welcome: false,
 };
 
 type Raw = Record<string, unknown>;
@@ -116,5 +119,6 @@ export function normalizeSettings(stored: unknown): Settings {
     interface: {
       quietSettingsButton: asBoolean(ui.quietSettingsButton, d.interface.quietSettingsButton),
     },
+    welcome: asBoolean(raw.welcome, d.welcome),
   };
 }

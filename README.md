@@ -17,7 +17,8 @@ its sky changes with the time of day.
 - **Your background.** The open sky, a color, or your own image with size, focus and overlay.
 - **Light, dark or system theme.** Text stays readable on whatever background you pick.
 - **Plugins.** Clock, Calendar, Bookmarks and Quick Notes are included but not installed. The
-  calendar shows the Gregorian or the Persian calendar. You can add your own from a folder.
+  calendar shows the Gregorian or the Persian calendar. You can add your own from a folder. A new
+  install opens with a short welcome that adds the clock in one click, or nothing.
 - **Your layout.** Put widgets in six places and in any order, or drag them anywhere on the page.
 - **Backup.** Save your settings, background image, plugins and their data to one file, and restore it
   in any browser that runs Atria.
