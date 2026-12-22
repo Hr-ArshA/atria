@@ -7,7 +7,7 @@ import { mkdtemp, rm } from 'node:fs/promises';
 import { createServer, type Server } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
-import { after, before, test } from 'node:test';
+import { after, afterEach, before, test } from 'node:test';
 import type { BrowserContext, Page } from 'playwright-core';
 import { launchWithExtension } from './chromium.ts';
 
@@ -41,6 +41,24 @@ before(async () => {
   });
 });
 
+/**
+ * A test that fails stops before it closes its tabs. Left open, they would go on running plugins and
+ * count in the tests after it, which then fail too. The browser's own first tab stays.
+ */
+afterEach(async () => {
+  for (const [index, page] of context.pages().slice(1).entries()) {
+    // What the tab showed and logged, frames included, to tell why from a CI log.
+    const lines = consoleOf.get(page) ?? [];
+    if (lines.length) console.log(`Left open: ${page.url()}\n  ${lines.slice(-20).join('\n  ')}`);
+    if (SCREENSHOTS) {
+      await page
+        .screenshot({ path: join(SCREENSHOTS, `left-open-${Date.now()}-${index}.png`) })
+        .catch(() => {});
+    }
+    await page.close();
+  }
+});
+
 after(async () => {
   await context?.close();
   server?.close();
@@ -48,11 +66,16 @@ after(async () => {
 });
 
 const pageErrors: string[] = [];
+/** Everything each tab logged, from every frame, for a test that fails. */
+const consoleOf = new WeakMap<Page, string[]>();
 
 async function openTab(): Promise<Page> {
   const page = await context.newPage();
   page.on('pageerror', (error) => pageErrors.push(String(error)));
+  const lines: string[] = [];
+  consoleOf.set(page, lines);
   page.on('console', (message) => {
+    lines.push(`${message.type()}: ${message.text().slice(0, 200)} (${message.location().url})`);
     // Frames log their own blocked attempts. Only Atria's page has to stay silent.
     const fromPage = /newtab\.html|newtab\.js|boot\.js/.test(message.location().url);
     if (message.type() === 'error' && fromPage) pageErrors.push(message.text().slice(0, 300));
