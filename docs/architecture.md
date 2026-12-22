@@ -125,6 +125,8 @@ At worst a plugin could keep its own menu button from showing; it can still be r
 - **Size.** Extension storage holds about 10 MB for everything, plugin code included. Settings →
   Backup shows what takes how much and warns from 80% on. Firefox does not say how much it allows.
 - **One widget per plugin.** Moving it into, out of or between the six fixed places restarts the plugin.
+  Copies of a plugin were considered and left out for now; a plugin can show several items instead,
+  see [#77](https://github.com/Panahifarah/atria/issues/77).
 - **Free widgets can overlap** each other. Only the search bar is kept clear.
 - **Firefox is tested less.** Its browser test covers the plugins, the sandbox and restoring a backup. The
   rest runs in Chromium only, and neither can click the browser's own permission prompts.

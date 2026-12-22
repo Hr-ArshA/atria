@@ -21,7 +21,8 @@ its sky changes with the time of day.
   needs no account; it is not in the store edition, which contacts no site. You can add your own from a folder. A new
   install opens with a short welcome that adds the clock in one click, or nothing.
 - **Your layout.** Put widgets in six places and in any order, or drag them anywhere on the page.
-  Each widget's own menu opens its options, moves it or removes it.
+  Each widget's own menu opens its options, moves it or removes it. For a different page at work, use
+  another browser profile: each one has its own Atria, with its own plugins and layout.
 - **Backup.** Save your settings, background image, plugins and their data to one file, and restore it
   in any browser that runs Atria.
 - **Your language.** English and Persian so far, with right-to-left layout. You can
