@@ -375,7 +375,15 @@ export default {
       const now = Date.now();
       void save(state.endsAt !== null ? pause(state, now) : start(state, lengths(), now));
     });
-    $('.reset').addEventListener('click', () => void save(reset(state)));
+    $('.reset').addEventListener('click', () => {
+      // The time fades into the full length, as for another mode.
+      const now = Date.now();
+      if (moves() && remaining(state, lengths(), now) !== remaining(reset(state), lengths(), now)) {
+        const { duration, easing } = timing();
+        time.animate([{ opacity: 0 }, {}], { duration: duration * APPEAR, easing });
+      }
+      void save(reset(state));
+    });
     for (const button of root.querySelectorAll('[data-mode]')) {
       button.addEventListener('click', () => {
         const mode = /** @type {Mode} */ (button.getAttribute('data-mode'));

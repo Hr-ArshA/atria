@@ -100,6 +100,10 @@ for (const edition of ['firefox', 'firefox-store']) {
         await firefox.click(`Add ${name}`);
         await firefox.click('Add plugin');
       }
+      // The plugin before it slides down to make room for the hint about the order, as a person sees.
+      await firefox.run(
+        'await Promise.all(document.getAnimations().map((each) => each.finished));',
+      );
       await dragDown(firefox, '.drag-handle');
       await retry(async () => {
         const plugins: { id: string }[] = await stored(firefox, 'plugins');

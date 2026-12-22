@@ -143,3 +143,84 @@ test('the mark slides to the mode the user picks, and the time fades in', async 
   assert.deepEqual(await started(focus()), []);
   await page.emulateMedia({ reducedMotion: 'no-preference' });
 });
+
+test('Reset fades the time into the full length', async () => {
+  await record(focus());
+  await focus().getByRole('button', { name: 'Start' }).click();
+  await focus().getByRole('timer').getByText(':5', { exact: false }).waitFor();
+  await started(focus());
+  await focus().getByRole('button', { name: 'Reset' }).click();
+  assert.deepEqual(await started(focus()), ['div']);
+  // At the full length already, nothing changes, so nothing moves.
+  await focus().getByRole('button', { name: 'Reset' }).click();
+  assert.deepEqual(await started(focus()), []);
+});
+
+/** Records the page's own animations: the element, its key, and how it starts. */
+async function recordPage() {
+  await page.evaluate(() => {
+    const started: string[] = [];
+    Object.assign(window, { started });
+    const animate = Element.prototype.animate;
+    Element.prototype.animate = function (keyframes, options) {
+      const element = this as HTMLElement;
+      const first = (Array.isArray(keyframes) ? keyframes[0] : undefined) as Keyframe | undefined;
+      const key = element.dataset.key ?? element.dataset.widget ?? '';
+      const how = String(first?.transform ?? '').split('(')[0] || 'fade';
+      started.push(`${element.tagName.toLowerCase()} ${key} ${how}`);
+      return animate.call(this, keyframes, options);
+    };
+  });
+}
+const startedOnPage = () =>
+  page.evaluate(() => (window as unknown as { started: string[] }).started.splice(0));
+
+test('in the settings, the mark of a choice slides to the one chosen', async () => {
+  await page.getByRole('button', { name: 'Settings', exact: true }).click();
+  const row = page.locator('.choice', { has: page.getByRole('radio', { name: 'Dark' }) });
+  await row.getByRole('radio', { name: 'Dark' }).click();
+  assert.equal(await row.getAttribute('data-moving'), '');
+  // The mark covers the chosen option, the third of three.
+  const [left, right, width] = await row.evaluate((element) => [
+    parseFloat(element.style.getPropertyValue('--mark-left')),
+    parseFloat(element.style.getPropertyValue('--mark-right')),
+    element.querySelector<HTMLElement>(':checked + span')!.offsetWidth,
+  ]);
+  assert.ok(Math.abs(left - 2 * width) < 2 && Math.abs(right) < 1, `${left} ${right} ${width}`);
+  // Once there, the mark stops moving, so a choice from another tab shows at once.
+  await row.and(page.locator(':not([data-moving])')).waitFor();
+  await row.getByRole('radio', { name: 'System' }).click();
+});
+
+test('plugins that come and go fade, and the others slide to their new places', async () => {
+  await page.getByRole('tab', { name: 'Plugins', exact: true }).click();
+  await recordPage();
+  await page.getByRole('button', { name: 'Add Clock' }).click();
+  await page.getByRole('button', { name: 'Add plugin' }).click();
+  await page.getByRole('switch', { name: 'Turn on Clock' }).waitFor();
+  assert.ok((await startedOnPage()).includes('li clock translateY'), 'the new plugin fades in');
+
+  // Turned off, its widget fades out.
+  await page.getByRole('switch', { name: 'Turn on Clock' }).uncheck();
+  await page.locator('.widget[data-widget=clock]').waitFor({ state: 'detached' });
+  assert.ok((await startedOnPage()).includes('div clock fade'), 'the widget fades out');
+
+  // Removed, the widget fades out and the plugins after it move up.
+  await page.getByLabel('Options for Calendar').click();
+  await page.getByRole('button', { name: 'Remove Calendar' }).click();
+  await page.getByRole('button', { name: 'Remove and delete its data' }).click();
+  await page.locator('.widget[data-widget=calendar]').waitFor({ state: 'detached' });
+  const moved = await startedOnPage();
+  assert.ok(moved.includes('div calendar fade'), moved.join(', '));
+  assert.ok(moved.includes('li focus-timer translate'), moved.join(', '));
+
+  // With reduced motion, nothing of this moves.
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.getByRole('switch', { name: 'Turn on Clock' }).check();
+  await page.locator('.widget.is-visible[data-widget=clock]').waitFor();
+  await page.getByRole('switch', { name: 'Turn on Clock' }).uncheck();
+  await page.locator('.widget[data-widget=clock]').waitFor({ state: 'detached' });
+  assert.deepEqual(await startedOnPage(), []);
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.keyboard.press('Escape');
+});

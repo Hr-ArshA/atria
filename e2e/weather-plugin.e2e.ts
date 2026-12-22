@@ -173,3 +173,45 @@ test('the city can be changed, and the change cancelled with Escape', async () =
     'the focus goes back to Change city',
   );
 });
+
+test('the search and the weather fade in when the user switches, results from above', async () => {
+  // Records each animation in the widget: the class of what moves, and where it comes from.
+  await weather()
+    .locator('html')
+    .evaluate(() => {
+      const started: string[] = [];
+      Object.assign(window, { started });
+      const animate = Element.prototype.animate;
+      Element.prototype.animate = function (keyframes, options) {
+        const first = (Array.isArray(keyframes) ? keyframes[0] : undefined) as Keyframe | undefined;
+        started.push(`${this.tagName.toLowerCase()}.${this.className} ${first?.transform ?? ''}`);
+        return animate.call(this, keyframes, options);
+      };
+    });
+  const started = () =>
+    weather()
+      .locator('html')
+      .evaluate(() => (window as unknown as { started: string[] }).started.splice(0));
+
+  await weather().getByRole('button', { name: 'Change city' }).click();
+  const search = weather().getByRole('searchbox', { name: 'Find a city' });
+  await search.fill('Teh');
+  await weather().getByText('2 cities found').waitFor();
+  assert.deepEqual(
+    (await started()).map((each) => each.trim()),
+    ['section.search', 'ul. translateY(-6px)'],
+  );
+  await page.keyboard.press('Escape');
+  await weather().getByText('7°', { exact: true }).waitFor();
+  assert.deepEqual(
+    (await started()).map((each) => each.trim()),
+    ['section.weather'],
+  );
+
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await weather().getByRole('button', { name: 'Change city' }).click();
+  await page.keyboard.press('Escape');
+  await weather().getByText('7°', { exact: true }).waitFor();
+  assert.deepEqual(await started(), []);
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+});

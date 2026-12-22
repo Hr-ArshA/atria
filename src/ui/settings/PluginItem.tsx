@@ -68,7 +68,7 @@ export function PluginItem({ plugin, status, onReview, handle, style, dragged, o
   const manifest = localizeManifest(plugin.manifest);
   const { name } = manifest;
   return (
-    <li class="plugin" style={style} data-dragged={dragged ? '' : undefined}>
+    <li class="plugin" data-key={id} style={style} data-dragged={dragged ? '' : undefined}>
       <div class="plugin-summary">
         {handle}
         <PluginIcon name={manifest.name} icon={icon} />

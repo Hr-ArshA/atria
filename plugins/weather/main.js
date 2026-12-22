@@ -489,6 +489,7 @@ export default {
         item.append(button);
         results.append(item);
       }
+      appear(results, 'translateY(-6px)');
     }
 
     /** @param {City} chosen */
@@ -500,6 +501,7 @@ export default {
       results.innerHTML = '';
       message.textContent = '';
       render();
+      appear(weatherView);
       $('.change').focus();
       await atria.storage.set('city', chosen);
       await refresh();
@@ -517,17 +519,20 @@ export default {
     $('.change').addEventListener('click', () => {
       searching = true;
       render();
+      appear(searchView);
       input.focus();
     });
     $('.cancel').addEventListener('click', () => {
       searching = false;
       render();
+      appear(weatherView);
       $('.change').focus();
     });
     searchView.addEventListener('keydown', (event) => {
       if (event.key === 'Escape' && city) {
         searching = false;
         render();
+        appear(weatherView);
         $('.change').focus();
       }
     });
@@ -553,3 +558,30 @@ export default {
     setInterval(() => void refresh(), 60_000);
   },
 };
+
+/** How much longer appearing takes than a change of state. */
+const APPEAR = 1.5;
+
+/** Whether things may move: not when the system asks for reduced motion. */
+const moves = () => !matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/** The page's duration and curve for a change of state, which plugins get as variables. */
+function timing() {
+  const style = getComputedStyle(document.documentElement);
+  const value = style.getPropertyValue('--atria-duration').trim();
+  const duration = value.endsWith('ms') ? parseFloat(value) : parseFloat(value) * 1000;
+  const easing = style.getPropertyValue('--atria-ease').trim() || 'ease-out';
+  return { duration: Number.isFinite(duration) ? duration : 160, easing };
+}
+
+/**
+ * Fades in what the user asked for: another view, or a list from slightly above.
+ * @param {HTMLElement} element
+ * @param {string} [from] where it comes from, as a transform
+ */
+function appear(element, from) {
+  if (!moves()) return;
+  const { duration, easing } = timing();
+  const start = from ? { opacity: 0, transform: from } : { opacity: 0 };
+  element.animate([start, {}], { duration: duration * APPEAR, easing });
+}

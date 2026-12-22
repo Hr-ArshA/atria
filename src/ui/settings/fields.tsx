@@ -1,5 +1,5 @@
 import type { ComponentChildren } from 'preact';
-import { useEffect, useId, useRef } from 'preact/hooks';
+import { useEffect, useId, useLayoutEffect, useRef } from 'preact/hooks';
 import { t } from '../../core/i18n.ts';
 
 export function Section({ title, children }: { title: string; children: ComponentChildren }) {
@@ -26,17 +26,45 @@ export function Choice<T extends string>(props: {
   onChange: (value: T) => void;
 }) {
   const name = useId();
+  const row = useRef<HTMLDivElement>(null);
+  const moving = useRef(0);
+  // The mark covers the chosen option, measured inside the 3px padding of the row.
+  useLayoutEffect(() => {
+    const element = row.current!;
+    const place = () => {
+      const chosen = element.querySelector<HTMLElement>(':checked + span');
+      if (!chosen) return element.style.removeProperty('--mark-left');
+      // Measured on the screen: each option is placed within its own label.
+      const row = element.getBoundingClientRect();
+      const option = chosen.getBoundingClientRect();
+      element.style.setProperty('--mark-left', `${option.left - row.left - 3}px`);
+      element.style.setProperty('--mark-right', `${row.right - option.right - 3}px`);
+    };
+    place();
+    const observer = new ResizeObserver(place);
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, [props.value]);
+  useEffect(() => () => clearTimeout(moving.current), []);
+
   return (
     <fieldset class="field">
       <legend class={props.hideLabel ? 'visually-hidden' : undefined}>{props.label}</legend>
-      <div class="choice">
+      <div class="choice" ref={row}>
         {props.options.map(({ value, label }) => (
           <label key={value}>
             <input
               type="radio"
               name={name}
               checked={value === props.value}
-              onChange={() => props.onChange(value)}
+              onChange={() => {
+                // Only a choice made here slides the mark; one from another tab shows at once.
+                const element = row.current!;
+                element.dataset.moving = '';
+                clearTimeout(moving.current);
+                moving.current = window.setTimeout(() => delete element.dataset.moving, 500);
+                props.onChange(value);
+              }}
             />
             <span>{label}</span>
           </label>

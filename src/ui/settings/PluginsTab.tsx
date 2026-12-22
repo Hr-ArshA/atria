@@ -16,6 +16,7 @@ import {
 import { Section } from './fields.tsx';
 import { PluginIcon } from './PluginItem.tsx';
 import { PluginList } from './PluginList.tsx';
+import { useListMotion } from '../motion.ts';
 import { PluginReview } from './PluginReview.tsx';
 
 export interface Candidate {
@@ -35,6 +36,13 @@ interface Props {
 export function PluginsTab({ plugins, status, onArrange, onRestoreFocus, opened }: Props) {
   const bundled = useBundledPlugins();
   const [candidate, setCandidate] = useState<Candidate | null>(null);
+  // The plugins shown before a review, so that the one it adds fades in after it.
+  const [seen, setSeen] = useState<string[]>();
+  const show = (next: Candidate) => {
+    setSeen(plugins.map(({ id }) => id));
+    setCandidate(next);
+  };
+  const included = useRef<HTMLUListElement>(null);
   const [error, setError] = useState('');
   const wasReviewing = useRef(false);
   useLayoutEffect(() => {
@@ -56,7 +64,7 @@ export function PluginsTab({ plugins, status, onArrange, onRestoreFocus, opened 
       ) {
         throw new Error(t('plugins.idTaken', { id: pkg.manifest.id }));
       }
-      setCandidate({ pkg, source });
+      show({ pkg, source });
     } catch (cause) {
       setError(
         cause instanceof TypeError
@@ -68,6 +76,14 @@ export function PluginsTab({ plugins, status, onArrange, onRestoreFocus, opened 
     }
   };
 
+  const available = bundled.filter(
+    ({ manifest }) => !plugins.some((plugin) => plugin.id === manifest.id),
+  );
+  useListMotion(
+    included,
+    available.map(({ manifest }) => manifest.id),
+  );
+
   if (candidate) {
     return (
       <PluginReview
@@ -77,10 +93,6 @@ export function PluginsTab({ plugins, status, onArrange, onRestoreFocus, opened 
       />
     );
   }
-
-  const available = bundled.filter(
-    ({ manifest }) => !plugins.some((plugin) => plugin.id === manifest.id),
-  );
 
   return (
     <>
@@ -94,7 +106,8 @@ export function PluginsTab({ plugins, status, onArrange, onRestoreFocus, opened 
               plugins={plugins}
               status={status}
               opened={opened}
-              onReview={({ source }, pkg) => setCandidate({ pkg, source })}
+              seen={seen}
+              onReview={({ source }, pkg) => show({ pkg, source })}
             />
           </>
         ) : (
@@ -104,11 +117,11 @@ export function PluginsTab({ plugins, status, onArrange, onRestoreFocus, opened 
 
       {available.length > 0 && (
         <Section title={t('plugins.included')}>
-          <ul class="plugin-list">
+          <ul ref={included} class="plugin-list">
             {available
               .map((pkg) => ({ pkg, ...localizeManifest(pkg.manifest) }))
               .map(({ pkg, id, name, description }) => (
-                <li key={id} class="plugin">
+                <li key={id} class="plugin" data-key={id}>
                   <div class="plugin-summary">
                     <PluginIcon name={name} icon={pkg.icon} />
                     <div>
@@ -119,7 +132,7 @@ export function PluginsTab({ plugins, status, onArrange, onRestoreFocus, opened 
                       type="button"
                       class="button"
                       aria-label={t('plugins.addNamed', { name })}
-                      onClick={() => setCandidate({ pkg, source: { type: 'bundled' } })}
+                      onClick={() => show({ pkg, source: { type: 'bundled' } })}
                     >
                       {t('plugins.add')}
                     </button>

@@ -1,5 +1,6 @@
 import { locale, t } from '../core/i18n.ts';
 import { canonicalJson, sameJson } from '../core/json.ts';
+import { moves, timing } from '../core/motion.ts';
 import { KEYS, onStorageChange, read } from '../core/storage.ts';
 import type { HostMessage, InitMessage, PluginMessage } from '../plugin-api/protocol.ts';
 import type { Placement, PluginTheme } from '../plugin-api/types.ts';
@@ -206,7 +207,7 @@ export class PluginRuntime {
     const wanted = new Set(enabled.map((plugin) => plugin.id));
     for (const id of [...this.#notices.keys()]) if (!wanted.has(id)) this.#clearFailure(id);
     await Promise.all(
-      [...this.#running.keys()].filter((id) => !wanted.has(id)).map((id) => this.#stop(id)),
+      [...this.#running.keys()].filter((id) => !wanted.has(id)).map((id) => this.#stop(id, true)),
     );
     for (const { id } of plugins) if (!wanted.has(id)) this.#report(id, null);
     const installedIds = new Set(plugins.map((plugin) => plugin.id));
@@ -259,9 +260,17 @@ export class PluginRuntime {
     }
   }
 
-  async #stop(id: string): Promise<void> {
+  /** Stops a plugin. A widget that goes for good, turned off or removed, fades out first. */
+  async #stop(id: string, leaving = false): Promise<void> {
     const running = this.#running.get(id);
     this.#running.delete(id);
+    const { widget } = running ?? {};
+    if (leaving && widget?.classList.contains('is-visible') && moves()) {
+      widget.inert = true;
+      await widget
+        .animate([{}, { opacity: 0 }], { ...timing(), fill: 'forwards' })
+        .finished.catch(() => undefined);
+    }
     await running?.stop();
   }
 

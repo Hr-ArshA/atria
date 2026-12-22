@@ -130,14 +130,14 @@ off every transition and animation when the system asks for reduced motion, insi
 
 The same few moves cover every widget, so they are used the same way everywhere:
 
-| Change                          | How it moves                                                                                                         | Time                | Example                    |
-| ------------------------------- | -------------------------------------------------------------------------------------------------------------------- | ------------------- | -------------------------- |
-| Something appears               | Fades in, from 6px above in a list                                                                                   | `--duration-appear` | A new task                 |
-| Something goes                  | Fades out, out of the way of what follows                                                                            | `--duration`        | A removed task             |
-| Things change place in a list   | Each slides from where it was to where it is                                                                         | `--duration`        | A task that is done        |
-| Another view of the same thing  | The new one fades in and slides 8px from the side it lies on: later from the end of the line, earlier from its start | `--duration-appear` | The next month in Calendar |
-| A choice moves within a group   | The mark slides from the old choice to the new one                                                                   | `--duration`        | The modes of Focus         |
-| A value that changes on request | Fades into the new value                                                                                             | `--duration-appear` | The time in Focus          |
+| Change                          | How it moves                                                                                                         | Time                | Example                                              |
+| ------------------------------- | -------------------------------------------------------------------------------------------------------------------- | ------------------- | ---------------------------------------------------- |
+| Something appears               | Fades in, from 6px above in a list                                                                                   | `--duration-appear` | A new task or plugin, the search in Weather          |
+| Something goes                  | Fades out, out of the way of what follows                                                                            | `--duration`        | A removed task, a widget turned off                  |
+| Things change place in a list   | Each slides from where it was to where it is                                                                         | `--duration`        | A task that is done, the plugins after a removed one |
+| Another view of the same thing  | The new one fades in and slides 8px from the side it lies on: later from the end of the line, earlier from its start | `--duration-appear` | The next month in Calendar                           |
+| A choice moves within a group   | The mark slides from the old choice to the new one                                                                   | `--duration`        | The modes of Focus, a choice in the settings         |
+| A value that changes on request | Fades into the new value                                                                                             | `--duration-appear` | The time in Focus, after another mode or Reset       |
 
 - **Only what the user does moves.** A change that comes by itself, such as the end of an interval,
   the next day or another tab, shows at once.

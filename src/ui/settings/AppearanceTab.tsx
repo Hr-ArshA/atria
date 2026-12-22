@@ -12,6 +12,7 @@ import {
 } from '../../core/settings.ts';
 import { useBackgroundImage, type ChangeSettings } from '../hooks.ts';
 import { Choice, Section, Select, Toggle } from './fields.tsx';
+import { useListMotion } from '../motion.ts';
 
 const SWATCHES = ['#e8e4ee', '#a9c3d9', '#2e4a66', '#2a5448', '#7a3b4a', '#2a2540', '#000000'];
 const STOPS = [0, 50, 100] as const;
@@ -172,6 +173,11 @@ function ImageFields(props: {
   const { background, onChange, onImages } = props;
   const images = imagesOf(background);
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const thumbnails = useRef<HTMLDivElement>(null);
+  useListMotion(
+    thumbnails,
+    images.map(({ id }) => id),
+  );
   // Another tab may remove the selected image; then the first one is selected.
   const selected = images.find(({ id }) => id === selectedId) ?? images[0];
   const index = selected ? images.indexOf(selected) : -1;
@@ -246,7 +252,7 @@ function ImageFields(props: {
   return (
     <>
       {images.length > 0 && (
-        <div class="thumbnails" role="group" aria-label={t('image.list')}>
+        <div ref={thumbnails} class="thumbnails" role="group" aria-label={t('image.list')}>
           {images.map((image, n) => (
             <Thumbnail
               key={image.id}
@@ -343,6 +349,7 @@ function Thumbnail(props: { id: string; label: string; pressed: boolean; onClick
     <button
       type="button"
       class="thumbnail"
+      data-key={props.id}
       aria-label={props.label}
       aria-pressed={props.pressed}
       style={url ? { backgroundImage: `url("${url}")` } : undefined}

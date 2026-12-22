@@ -234,10 +234,24 @@ small {
 }
 
 .choice {
+  position: relative;
+  isolation: isolate;
   display: flex;
   padding: 3px;
   border-radius: var(--radius);
   background: var(--surface-sunk);
+}
+/* The mark under the chosen option, cut out of one layer so that it can slide to another. */
+.choice::before {
+  content: '';
+  position: absolute;
+  inset: 3px;
+  z-index: -1;
+  background: var(--accent);
+  clip-path: inset(0 var(--mark-right, 100%) 0 var(--mark-left, 100%) round var(--radius-inner));
+}
+.choice[data-moving]::before {
+  transition: clip-path var(--duration) var(--ease);
 }
 .choice label {
   position: relative;
@@ -255,9 +269,9 @@ small {
   height: 36px;
   border-radius: var(--radius-inner);
   color: var(--ink-soft);
+  transition: color var(--duration) var(--ease);
 }
 .choice :checked + span {
-  background: var(--accent);
   color: var(--on-accent);
 }
 .choice :focus-visible + span {

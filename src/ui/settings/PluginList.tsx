@@ -6,6 +6,7 @@ import { move, type InstalledPlugin } from '../../plugins/registry.ts';
 import type { PluginStatus } from '../../plugins/runtime.ts';
 import type { PluginPackage } from '../../plugins/sources.ts';
 import { GripIcon } from '../icons.tsx';
+import { useListMotion } from '../motion.ts';
 import { PluginItem } from './PluginItem.tsx';
 
 interface Props {
@@ -14,6 +15,8 @@ interface Props {
   onReview: (plugin: InstalledPlugin, pkg: PluginPackage) => void;
   /** The plugin whose options to open. */
   opened?: string | undefined;
+  /** The plugins shown before another screen, see `useListMotion`. */
+  seen?: readonly string[] | undefined;
 }
 
 interface Drag {
@@ -24,7 +27,7 @@ interface Drag {
 }
 
 /** The installed plugins, in the order their widgets have on the page. */
-export function PluginList({ plugins, status, onReview, opened }: Props) {
+export function PluginList({ plugins, status, onReview, opened, seen }: Props) {
   /** The order the user just chose, until storage has caught up with it. */
   const [chosen, setChosen] = useState<string[] | null>(null);
   const pendingMoves = useRef(0);
@@ -119,6 +122,11 @@ export function PluginList({ plugins, status, onReview, opened }: Props) {
     return { transform: `translateY(calc(${passedDown ? -1 : 1} * ${room}))` };
   };
 
+  useListMotion(
+    list,
+    shown.map(({ id }) => id),
+    seen,
+  );
   const canMove = shown.length > 1;
   return (
     <>
