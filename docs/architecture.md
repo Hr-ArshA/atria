@@ -61,7 +61,8 @@ one of the six places, which is also stored for older versions of Atria.
 **Widgets in the six places never cover each other.** `page-layout.ts` measures them from the width
 their manifest asks for and the height their plugin asks for, not from where they are, so its answer
 does not change with the layout it picks. When the corners do not fit beside the search bar, the page
-has one column, as on a small window. When the two corners on one side do not fit above each other,
+has one column, as on a small window. Its first screen is that of a wide page, with the search bar in
+the middle, and the widgets of the corners follow below it. When the two corners on one side do not fit above each other,
 the shorter one stays whole and the other scrolls; a single widget scrolls inside its own frame. While
 arranging, the page keeps the places the widgets are being moved between.
 

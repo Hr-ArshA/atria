@@ -362,11 +362,30 @@ label {
 }
 
 /* One column, on small windows and whenever the widgets do not fit around the search bar, see
-   page-layout.ts. Everything joins it and the page scrolls if it has to, so nothing is covered. */
+   page-layout.ts. Everything joins it and the page scrolls if it has to, so nothing is covered.
+   The first screen stays as on a wide page, with the search bar in the middle and what is above
+   it above; the widgets of the corners and free ones follow below. */
 .page[data-column] {
   grid-template-rows: none;
-  align-content: center;
+  align-content: start;
   padding-bottom: 72px;
+}
+.page[data-column] .slot-above {
+  order: 1;
+  /* Half the window, less the padding of the page and half the search bar. */
+  min-height: calc(50dvh - 24px - 30px);
+}
+.page[data-column] .search {
+  order: 2;
+}
+.page[data-column] :is(.slot-below, .welcome) {
+  order: 3;
+}
+.page[data-column] :is(.slot-top-left, .slot-top-right, .slot-free) {
+  order: 4;
+}
+.page[data-column] :is(.slot-bottom-left, .slot-bottom-right) {
+  order: 5;
 }
 .page[data-column] :is(.slot-top-left, .slot-top-right, .slot-bottom-left, .slot-bottom-right) {
   position: static;

@@ -89,6 +89,13 @@ async function layoutAt(width: number, height: number) {
       overlaps,
       // In one column the order is the wide page's from top to bottom.
       order: ['clock', 'search', 'bookmarks'].sort((a, b) => top(a) - top(b)),
+      // Where the middle of the search bar is, from the middle of the window.
+      offCenter: Math.round(top('search') + 30 - innerHeight / 2),
+      // The widgets that do not come after the search bar and the ones below it.
+      before: boxes
+        .filter(({ name }) => !['clock', 'search', 'bookmarks'].includes(name))
+        .filter(({ box }) => box.top < top('bookmarks'))
+        .map(({ name }) => name),
     };
   });
 }
@@ -109,6 +116,11 @@ for (const [width, height, column, scrolls] of [
     assert.equal(layout.column, column);
     assert.deepEqual(layout.scrolls, scrolls);
     assert.deepEqual(layout.order, ['clock', 'search', 'bookmarks']);
+    if (column) {
+      // The first screen is the wide page's: the search bar in the middle, the corners after it.
+      assert.equal(layout.offCenter, 0);
+      assert.deepEqual(layout.before, []);
+    }
   });
 }
 
