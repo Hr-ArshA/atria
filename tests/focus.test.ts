@@ -4,6 +4,7 @@ import {
   asState,
   choose,
   dayOf,
+  endedElsewhere,
   finish,
   lengthsFrom,
   pause,
@@ -71,6 +72,22 @@ test('every tab that sees the end writes the same result, so a session counts on
   assert.deepEqual(finish(running, LENGTHS), finish(running, LENGTHS));
   const done = finish(running, LENGTHS);
   assert.equal(finish(done, LENGTHS), done, 'nothing more to finish');
+});
+
+test('a tab that learns of the end from another tab says it too, and only then', () => {
+  const running = start(START, LENGTHS, NOON);
+  const end = running.endsAt!;
+  const done = finish(running, LENGTHS);
+  assert.equal(endedElsewhere(running, done, LENGTHS, end + 500), true);
+  // Not yet over here: another tab paused or reset it instead.
+  assert.equal(
+    endedElsewhere(running, pause(running, NOON + MINUTE), LENGTHS, NOON + MINUTE),
+    false,
+  );
+  assert.equal(endedElsewhere(running, reset(running), LENGTHS, NOON + MINUTE), false);
+  // Over, but another tab chose something else, or nothing was running here.
+  assert.equal(endedElsewhere(running, choose(running, 'long'), LENGTHS, end + 500), false);
+  assert.equal(endedElsewhere(done, done, LENGTHS, end + 500), false);
 });
 
 test('the count starts again on a new day', () => {

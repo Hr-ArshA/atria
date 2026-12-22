@@ -112,6 +112,26 @@ export function finish(state, lengths) {
   return { mode, endsAt: null, left: null, sessions, day };
 }
 
+/**
+ * Whether another tab saved the end of the interval this tab shows. The tab that notices an end
+ * first may be one in the background, so the others say it too.
+ * @param {State} before what this tab had
+ * @param {State} after what another tab saved
+ * @param {Lengths} lengths
+ * @param {number} now
+ */
+export function endedElsewhere(before, after, lengths, now) {
+  if (before.endsAt === null || before.endsAt > now) return false;
+  const finished = finish(before, lengths);
+  return (
+    after.mode === finished.mode &&
+    after.endsAt === null &&
+    after.left === null &&
+    after.sessions === finished.sessions &&
+    after.day === finished.day
+  );
+}
+
 const STYLE = `
   #root { padding: 12px 14px 14px; border-radius: var(--atria-radius); background: var(--atria-surface); }
   .modes { display: flex; gap: 2px; padding: 2px; border-radius: var(--atria-radius); background: var(--atria-surface); }
@@ -259,12 +279,21 @@ export default {
       await atria.storage.set('timer', next);
     }
 
-    /** When the end has passed: on to the next interval, saying so, with the chime if it just ended. */
+    /** When the end has passed: on to the next interval, saying so. */
     function check() {
       if (state.endsAt === null || state.endsAt > Date.now()) return;
       const ended = state.endsAt;
       const wasWork = state.mode === 'work';
       void save(finish(state, lengths()));
+      announce(wasWork, ended);
+    }
+
+    /**
+     * Says that an interval ended, with the chime if it just ended and this tab is in view.
+     * @param {boolean} wasWork
+     * @param {number} ended
+     */
+    function announce(wasWork, ended) {
       $('.announce').textContent = wasWork ? texts.workDone : texts.breakDone;
       // Not for an end long past, such as when a tab is opened the next morning.
       const fresh = Date.now() - ended < 5000;
@@ -292,7 +321,11 @@ export default {
     // Another tab started, paused or finished the timer.
     atria.on('storage', ({ key, value }) => {
       if (key !== 'timer') return;
+      const before = state;
       state = asState(value);
+      if (endedElsewhere(before, state, lengths(), Date.now())) {
+        announce(before.mode === 'work', /** @type {number} */ (before.endsAt));
+      }
       render();
     });
     atria.on('settings', render);

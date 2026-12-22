@@ -103,7 +103,9 @@ test('the end is said in words, counted once, and a break comes next', async () 
       },
     });
   });
+  // Whichever tab notices the end first saves it; both say it.
   await focus(first).getByText('Focus session done. Time for a break.').waitFor();
+  await focus(second).getByText('Focus session done. Time for a break.').waitFor();
   await focus(first).getByText('1 focus session today').waitFor();
   await focus(second).getByText('1 focus session today').waitFor();
   assert.equal(
