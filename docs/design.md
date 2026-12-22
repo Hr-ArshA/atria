@@ -163,6 +163,10 @@ outline in the accent color, 2px away from the element. Hover changes the backgr
 step: `--surface-sunk` on a surface, `--atria-surface` on the background. Selected things use the
 accent, and a selection never shows by color alone where a shape or weight can show it too.
 
+A number is set with a stepper: a button on each side steps it by one and repeats while held, and
+the number between them can be typed. At a limit, a button stays where it is and can still have the
+focus, but it is drawn in `--ink-soft` and does nothing.
+
 ## Widgets
 
 An included plugin follows everything above. In its own frame:

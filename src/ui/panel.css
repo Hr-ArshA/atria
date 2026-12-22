@@ -169,12 +169,64 @@ small {
   width: 100%;
   margin-top: 6px;
 }
-.field-row > input:is([type='text'], [type='number']) {
+.field-row > input[type='text'] {
   width: 150px;
   margin-top: 0;
 }
 .panel select {
   max-width: 200px;
+}
+
+/* A number between a button to step it down and one to step it up, on one sunk surface. */
+.stepper {
+  flex: none;
+  display: flex;
+  align-items: center;
+  padding: 2px;
+  border-radius: var(--radius);
+  background: var(--surface-sunk);
+}
+.stepper button {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-inner);
+  background: none;
+  color: var(--ink);
+  transition: background-color var(--duration) var(--ease);
+  touch-action: manipulation;
+}
+.stepper button:hover:not([aria-disabled='true']) {
+  background: var(--surface);
+}
+.stepper button[aria-disabled='true'] {
+  color: var(--ink-soft);
+  cursor: default;
+}
+.stepper svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+}
+.panel .stepper input[type='number'] {
+  width: 5ch;
+  height: 36px;
+  padding: 0;
+  background: none;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  appearance: textfield;
+}
+.stepper input::-webkit-inner-spin-button,
+.stepper input::-webkit-outer-spin-button {
+  margin: 0;
+  appearance: none;
 }
 .panel input[type='range'] {
   width: 160px;

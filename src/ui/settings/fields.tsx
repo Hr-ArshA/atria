@@ -1,5 +1,6 @@
 import type { ComponentChildren } from 'preact';
-import { useId } from 'preact/hooks';
+import { useEffect, useId, useRef } from 'preact/hooks';
+import { t } from '../../core/i18n.ts';
 
 export function Section({ title, children }: { title: string; children: ComponentChildren }) {
   return (
@@ -88,5 +89,102 @@ export function Toggle(props: {
         onChange={(event) => props.onChange(event.currentTarget.checked)}
       />
     </label>
+  );
+}
+
+/** How long a step button is held before it repeats, and how fast it repeats then. */
+const HOLD = 400;
+const REPEAT = 70;
+
+/**
+ * A number with a button on each side to step it by one. A held button repeats, the number can
+ * be typed, and the arrow keys step it. A number out of range becomes the nearest allowed one, and
+ * an empty box gets the last value back, so it always shows what is saved.
+ */
+export function NumberField(props: {
+  label: string;
+  hint?: string;
+  value: number;
+  min?: number;
+  max?: number;
+  onChange: (value: number) => void;
+}) {
+  const id = useId();
+  const { min = -Infinity, max = Infinity } = props;
+  const fit = (value: number) => Math.min(max, Math.max(min, value));
+  // The value as last set here, so that a held button counts on before the next render.
+  const latest = useRef(props.value);
+  latest.current = props.value;
+  const timer = useRef(0);
+  // A held button has stepped already, so the click when it is let go does not step again.
+  const held = useRef(false);
+  const stop = () => clearTimeout(timer.current);
+  useEffect(() => stop, []);
+
+  const step = (by: number) => {
+    const next = fit(latest.current + by);
+    if (next === latest.current) return false;
+    latest.current = next;
+    props.onChange(next);
+    return true;
+  };
+  const button = (by: number) => {
+    const limit = by < 0 ? props.value <= min : props.value >= max;
+    return (
+      <button
+        type="button"
+        aria-label={t(by < 0 ? 'field.decrease' : 'field.increase')}
+        // Still focusable at the limit, so the focus stays where a held button left it.
+        aria-disabled={limit ? 'true' : undefined}
+        onPointerDown={(event) => {
+          if (event.button !== 0) return;
+          held.current = false;
+          const repeat = (delay: number) => {
+            timer.current = window.setTimeout(() => {
+              held.current = true;
+              if (step(by)) repeat(REPEAT);
+            }, delay);
+          };
+          repeat(HOLD);
+        }}
+        onPointerUp={stop}
+        onPointerLeave={stop}
+        onPointerCancel={stop}
+        onClick={() => {
+          if (held.current) held.current = false;
+          else step(by);
+        }}
+      >
+        <svg viewBox="0 0 16 16" aria-hidden="true">
+          <path d={by < 0 ? 'M3 8h10' : 'M3 8h10M8 3v10'} />
+        </svg>
+      </button>
+    );
+  };
+
+  return (
+    <div class="field field-row">
+      <label for={id}>
+        {props.label}
+        {props.hint && <small>{props.hint}</small>}
+      </label>
+      <div class="stepper">
+        {button(-1)}
+        <input
+          id={id}
+          type="number"
+          min={props.min}
+          max={props.max}
+          value={props.value}
+          onChange={({ currentTarget }) => {
+            const entered = currentTarget.valueAsNumber;
+            const next = Number.isNaN(entered) ? props.value : fit(entered);
+            currentTarget.value = String(next);
+            if (next !== props.value) props.onChange(next);
+          }}
+        />
+        {button(1)}
+      </div>
+    </div>
   );
 }

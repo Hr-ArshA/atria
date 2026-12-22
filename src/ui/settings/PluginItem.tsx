@@ -10,7 +10,6 @@ import {
   type SettingValues,
 } from '../../plugin-api/types.ts';
 import {
-  clampToRange,
   isValidValue,
   localizeManifest,
   resolveConfig,
@@ -31,7 +30,7 @@ import { readActivity, type HostSummary } from '../../plugins/activity.ts';
 import { dataSize, formatSize, fullnessOf, STORAGE_LIMIT } from '../../core/usage.ts';
 import { placementOf, surfaceOpacityOf, type PluginStatus } from '../../plugins/runtime.ts';
 import type { PluginPackage } from '../../plugins/sources.ts';
-import { Select, Toggle } from './fields.tsx';
+import { NumberField, Select, Toggle } from './fields.tsx';
 
 export function PluginIcon({ name, icon }: { name: string; icon: string | undefined }) {
   return (
@@ -373,6 +372,17 @@ function PluginConfig(props: { id: string; fields: SettingField[]; source: Plugi
           />
         );
       case 'number':
+        return (
+          <NumberField
+            key={field.key}
+            label={field.label}
+            hint={field.description}
+            value={value as number}
+            min={field.min}
+            max={field.max}
+            onChange={change}
+          />
+        );
       case 'text':
         return (
           <label key={field.key} class="field field-row">
@@ -381,21 +391,10 @@ function PluginConfig(props: { id: string; fields: SettingField[]; source: Plugi
               {field.description && <small>{field.description}</small>}
             </span>
             <input
-              {...(field.type === 'number'
-                ? { type: 'number' as const, min: field.min, max: field.max }
-                : { type: 'text' as const, maxLength: TEXT_LIMIT })}
-              value={value as string | number}
-              onChange={({ currentTarget }) => {
-                if (field.type === 'text') return change(currentTarget.value);
-                // A number out of range becomes the nearest allowed one, and an empty field gets
-                // its last value back, so the field always shows what is saved.
-                const entered = currentTarget.valueAsNumber;
-                const next = Number.isNaN(entered)
-                  ? (value as number)
-                  : clampToRange(field, entered);
-                currentTarget.value = String(next);
-                change(next);
-              }}
+              type="text"
+              maxLength={TEXT_LIMIT}
+              value={value as string}
+              onChange={({ currentTarget }) => change(currentTarget.value)}
             />
           </label>
         );

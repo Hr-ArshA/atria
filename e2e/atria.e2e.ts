@@ -558,6 +558,41 @@ test('a number setting shows what is saved, also when typed out of range', async
     assert.equal(await limit.inputValue(), String(saved), `typed ${JSON.stringify(typed)}`);
     await waitForStored(page, 'plugin-config:bookmarks', (config) => config?.limit === saved);
   }
+
+  // The buttons beside it step by one, and stop at the limits without losing the focus.
+  const field = page.locator('.field', { has: limit });
+  const more = field.getByRole('button', { name: 'More' });
+  const less = field.getByRole('button', { name: 'Less' });
+  await more.click();
+  assert.equal(await limit.inputValue(), '9');
+  await less.click();
+  await less.click();
+  assert.equal(await limit.inputValue(), '7');
+  await waitForStored(page, 'plugin-config:bookmarks', (config) => config?.limit === 7);
+  await limit.fill('29');
+  await limit.press('Tab');
+  await more.click();
+  assert.equal(await limit.inputValue(), '30');
+  assert.equal(await more.getAttribute('aria-disabled'), 'true');
+  assert.equal(await less.getAttribute('aria-disabled'), null);
+  await more.press('Enter');
+  assert.equal(await limit.inputValue(), '30');
+  assert.ok(await more.evaluate((button) => button === document.activeElement));
+
+  // Held, a button repeats until it is let go.
+  await less.hover();
+  await page.mouse.down();
+  await page.waitForTimeout(1000);
+  await page.mouse.up();
+  const held = Number(await limit.inputValue());
+  assert.ok(held <= 26, `held down to ${held}`);
+  await page.waitForTimeout(300);
+  assert.equal(await limit.inputValue(), String(held), 'it stops when let go');
+  await waitForStored(page, 'plugin-config:bookmarks', (config) => config?.limit === held);
+
+  await limit.fill('8');
+  await limit.press('Tab');
+  await waitForStored(page, 'plugin-config:bookmarks', (config) => config?.limit === 8);
   await page.close();
 });
 

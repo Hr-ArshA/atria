@@ -132,6 +132,8 @@
   "plugin.sitesRefused": "Not allowed: {count}.",
   "plugin.size": "Size",
   "plugin.backgroundOpacity": "Background opacity",
+  "field.decrease": "Less",
+  "field.increase": "More",
   "plugin.backgroundOpacityHint": "Applies to widgets with a background.",
   "plugin.backgroundOpacityReset": "Reset to theme default",
   "plugin.storage": "Saved data: {used} of {limit}.",

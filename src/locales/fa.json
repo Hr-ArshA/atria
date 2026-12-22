@@ -132,6 +132,8 @@
   "plugin.sitesRefused": "مجاز نبود: {count}.",
   "plugin.size": "اندازه",
   "plugin.backgroundOpacity": "کدری پس‌زمینه",
+  "field.decrease": "کمتر",
+  "field.increase": "بیشتر",
   "plugin.backgroundOpacityHint": "برای ابزارک‌هایی که پس‌زمینه دارند اعمال می‌شود.",
   "plugin.backgroundOpacityReset": "بازگشت به پیش‌فرض پوسته",
   "plugin.storage": "داده‌های ذخیره‌شده: {used} از {limit}.",
