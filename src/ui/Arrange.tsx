@@ -5,6 +5,7 @@ import { sameJson } from '../core/json.ts';
 import { localizeManifest } from '../plugins/manifest.ts';
 import { setPosition, type InstalledPlugin } from '../plugins/registry.ts';
 import {
+  clearOf,
   keepClear,
   pageSize,
   positionOf,
@@ -80,10 +81,34 @@ export function Arrange({ plugins, selected, onClose }: Props) {
   const save = (id: string) => {
     clearTimeout(unsaved.current.get(id));
     unsaved.current.delete(id);
-    const rect = moved.current.get(id);
-    if (!rect) return;
+    const dropped = moved.current.get(id);
+    if (!dropped) return;
+    const rect = settle(id, dropped);
     const position = positionOf({ ...rect, ...sizeOf(id, rect) }, pageSize());
     void setPosition(id, position).catch(console.error);
+  };
+
+  /** Where a widget stops, out of the way of the others: it slides there from where it was let go. */
+  const settle = (id: string, dropped: Rect): Rect => {
+    const search = document.querySelector('.search')!.getBoundingClientRect();
+    const others = Object.values(measure(moved.current, id));
+    const rect = clearOf({ ...dropped, ...sizeOf(id, dropped) }, pageSize(), search, others);
+    if (rect.left === dropped.left && rect.top === dropped.top) return rect;
+    moved.current.set(id, rect);
+    // Moves the widget there now, and its box when the boxes are drawn again.
+    setBoxes((current) => ({ ...current, ...measure(moved.current) }));
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      const from = `translate(${dropped.left - rect.left}px, ${dropped.top - rect.top}px)`;
+      const style = getComputedStyle(document.documentElement);
+      const timing = {
+        duration: durationOf(style.getPropertyValue('--duration')),
+        easing: style.getPropertyValue('--ease').trim() || 'ease-out',
+      };
+      for (const element of [widgetOf(id), dialog.current?.querySelector(`[data-box="${id}"]`)]) {
+        element?.animate([{ transform: from }, { transform: 'none' }], timing);
+      }
+    }
+    return rect;
   };
 
   const moveTo = (id: string, box: Rect, left: number, top: number) => {
@@ -209,10 +234,11 @@ function sizeOf(id: string, { width, height }: Size): Size {
  * Where the visible widgets are. Those that were moved are put in their new place first, whatever
  * their frame is doing: it starts again when a widget leaves one of the fixed places.
  */
-function measure(moved: Map<string, Rect>): Record<string, Rect> {
+function measure(moved: Map<string, Rect>, except?: string): Record<string, Rect> {
   const boxes: Record<string, Rect> = {};
   for (const widget of document.querySelectorAll<HTMLElement>('.widget.is-visible')) {
     const id = widget.dataset.widget!;
+    if (id === except) continue;
     const { left, top, width, height } = widget.getBoundingClientRect();
     const target = moved.get(id);
     if (target) {
@@ -225,4 +251,10 @@ function measure(moved: Map<string, Rect>): Record<string, Rect> {
     boxes[id] = { left: target?.left ?? left, top: target?.top ?? top, width, height };
   }
   return boxes;
+}
+
+/** A duration from the tokens, in milliseconds. */
+function durationOf(value: string): number {
+  const time = value.trim().endsWith('ms') ? parseFloat(value) : parseFloat(value) * 1000;
+  return Number.isFinite(time) ? time : 160;
 }

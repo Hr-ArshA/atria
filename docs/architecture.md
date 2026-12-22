@@ -54,9 +54,12 @@ browser shows. Missing texts fall back to English, and a test compares keys and 
 languages. Widgets and the settings button do not, because the user placed them on a side of the screen.
 
 **Free positions are shares of the space that is left over.** A widget at 1, 1 touches the bottom right
-corner in every window, so it can never end up outside. `free-layout.ts` moves it off the search bar
-when a window or the widget changes size. Only the user can place a widget freely: plugins still ask for
-one of the six places, which is also stored for older versions of Atria.
+corner in every window, so it can never end up outside. `free-layout.ts` keeps it clear of the search
+bar and of the other widgets, 12 pixels away, when a window or a widget changes size: it moves to the
+nearest free place and goes back once there is room, since the stored position does not change. A
+widget dropped onto another slides to that place, which is then stored. Only the user can place a
+widget freely: plugins still ask for one of the six places, which is also stored for older versions of
+Atria.
 
 **Widgets in the six places never cover each other.** `page-layout.ts` measures them from the width
 their manifest asks for and the height their plugin asks for, not from where they are, so its answer
@@ -142,8 +145,8 @@ At worst a plugin could keep its own menu button from showing; it can still be r
 - **One widget per plugin.** Moving it into, out of or between the six fixed places restarts the plugin.
   Copies of a plugin were considered and left out for now; a plugin can show several items instead,
   see [#77](https://github.com/Panahifarah/atria/issues/77).
-- **Free widgets can overlap** each other and the widgets in the six places. Only the search bar is
-  kept clear.
+- **Free widgets can still meet** where the page has no free place left for one of them. Then it only
+  keeps clear of the search bar, as before.
 - **Firefox is tested less.** Its browser test covers the plugins, the sandbox and restoring a backup. The
   rest runs in Chromium only, and neither can click the browser's own permission prompts.
 

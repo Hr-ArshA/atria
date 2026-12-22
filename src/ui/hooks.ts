@@ -186,7 +186,9 @@ export function usePlugins(
 
   useEffect(() => {
     const slot = (place: string) => document.querySelector<HTMLElement>(`[data-slot="${place}"]`)!;
-    const layout = new FreeLayout(slot('free'), document.querySelector<HTMLElement>('.search')!);
+    const layout = new FreeLayout(slot('free'), document.querySelector<HTMLElement>('.search')!, [
+      ...document.querySelectorAll<HTMLElement>('[data-slot]:not([data-slot="free"])'),
+    ]);
     const current = new PluginRuntime({
       slot,
       place: (frame, position) => layout.place(frame, position),

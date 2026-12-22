@@ -11,6 +11,8 @@ export interface Rect extends Size {
 
 /** Space that stays free around the search bar. */
 const MARGIN = 16;
+/** Space between two widgets. */
+export const GAP = 12;
 /** How far the fixed places are from the edges of the page, see page.css. */
 const EDGE = 24;
 /** How close to a line a dragged widget has to come to snap to it, in pixels. */
@@ -41,6 +43,53 @@ export function keepClear(rect: Rect, page: Size, search: Rect): Rect {
   if (row !== undefined) return { ...free, top: row };
   const column = nearest([before, after], page.width - width, left);
   return column === undefined ? free : { ...free, left: column };
+}
+
+/** Whether two rectangles come closer than `gap`. Half a pixel of rounding does not count. */
+const near = (a: Rect, b: Rect, gap: number) =>
+  a.left < b.left + b.width + gap - 0.5 &&
+  b.left < a.left + a.width + gap - 0.5 &&
+  a.top < b.top + b.height + gap - 0.5 &&
+  b.top < a.top + a.height + gap - 0.5;
+
+/**
+ * The nearest place inside the page that covers neither the search bar nor another widget, with
+ * room around each. Where `keepClear` puts it if that covers no other widget, and there too if
+ * the page has no such place left.
+ */
+export function clearOf(rect: Rect, page: Size, search: Rect, others: readonly Rect[]): Rect {
+  const wanted = keepClear(rect, page, search);
+  if (!others.some((other) => near(wanted, other, GAP))) return wanted;
+  const { width, height } = rect;
+  // Copied field by field: a DOMRect keeps them on its prototype, where spreading misses them.
+  const around = ({ left, top, width, height }: Rect, gap: number) => ({
+    left,
+    top,
+    width,
+    height,
+    gap,
+  });
+  const obstacles = [...others.map((other) => around(other, GAP)), around(search, MARGIN)];
+  // The places worth trying: where it is, the edges of the page, and just past every obstacle.
+  const inside = (value: number, max: number) => value >= 0 && value <= max;
+  const lefts = [wanted.left, 0, page.width - width].concat(
+    obstacles.flatMap((each) => [each.left - each.gap - width, each.left + each.width + each.gap]),
+  );
+  const tops = [wanted.top, 0, page.height - height].concat(
+    obstacles.flatMap((each) => [each.top - each.gap - height, each.top + each.height + each.gap]),
+  );
+  let best: Rect | undefined;
+  let distance = Infinity;
+  for (const left of lefts.filter((value) => inside(value, page.width - width))) {
+    for (const top of tops.filter((value) => inside(value, page.height - height))) {
+      const place = { left, top, width, height };
+      const away = Math.hypot(left - rect.left, top - rect.top);
+      if (away >= distance || obstacles.some((each) => near(place, each, each.gap))) continue;
+      best = place;
+      distance = away;
+    }
+  }
+  return best ?? wanted;
 }
 
 /** Lines that a widget lines up with, where to draw them while it is dragged. */
@@ -104,17 +153,23 @@ export const pageSize = (): Size => ({
   height: window.innerHeight,
 });
 
-/** Keeps freely placed widgets where they belong while the page and the widgets change size. */
+/**
+ * Keeps freely placed widgets where they belong while the page and the widgets change size, clear
+ * of the search bar and of the other widgets. Where they belong stays stored, so a widget moved
+ * out of the way of another goes back once there is room again.
+ */
 export class FreeLayout {
   readonly #positions = new Map<HTMLElement, FreePosition>();
   readonly #search: HTMLElement;
   readonly #observer = new ResizeObserver(() => this.#update());
 
-  /** `area` is an element that covers the whole page. */
-  constructor(area: HTMLElement, search: HTMLElement) {
+  /** `area` is an element that covers the whole page, and `fixed` the fixed places for widgets. */
+  constructor(area: HTMLElement, search: HTMLElement, fixed: readonly HTMLElement[] = []) {
     this.#search = search;
     this.#observer.observe(area);
     this.#observer.observe(search);
+    // A widget in a corner can grow into a free one.
+    for (const place of fixed) this.#observer.observe(place);
   }
 
   place(frame: HTMLElement, position: FreePosition): void {
@@ -138,10 +193,14 @@ export class FreeLayout {
   #apply(frame: HTMLElement, position: FreePosition): void {
     const page = pageSize();
     const size = { width: frame.offsetWidth, height: frame.offsetHeight };
-    const { left, top } = keepClear(
+    const others = [...document.querySelectorAll<HTMLElement>('.widget.is-visible')]
+      .filter((other) => other !== frame)
+      .map((other) => other.getBoundingClientRect());
+    const { left, top } = clearOf(
       rectAt(position, size, page),
       page,
       this.#search.getBoundingClientRect(),
+      others,
     );
     frame.style.left = `${left}px`;
     frame.style.top = `${top}px`;
