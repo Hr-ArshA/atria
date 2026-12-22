@@ -120,3 +120,67 @@ jobs:
           version="$(jq -r .version package.json)"
           node scripts/publish-firefox.mjs \
             "packages/atria-$version-firefox-store.zip" "packages/atria-$version-source.zip"
+
+  # Off until the repository variable PUBLISH_CHROME is 'true'. See CONTRIBUTING.md.
+  chrome-store:
+    needs: publish
+    if: vars.PUBLISH_CHROME == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: chromewebstore.google.com
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: refs/tags/${{ inputs.tag || github.ref_name }}
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: packages
+          path: packages
+      # Plain Node.js without npm packages, so nothing else runs next to the key.
+      - name: Submit to the Chrome Web Store
+        env:
+          CWS_SERVICE_ACCOUNT: ${{ secrets.CWS_SERVICE_ACCOUNT }}
+          CWS_PUBLISHER_ID: ${{ vars.CWS_PUBLISHER_ID }}
+          CWS_ITEM_ID: ${{ vars.CWS_ITEM_ID }}
+        run: |
+          set -euo pipefail
+          version="$(jq -r .version package.json)"
+          node scripts/publish-chrome.mjs "packages/atria-$version-chromium-store.zip"
+
+  # Off until the repository variable PUBLISH_EDGE is 'true'. See CONTRIBUTING.md.
+  edge-store:
+    needs: publish
+    if: vars.PUBLISH_EDGE == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: microsoftedge.microsoft.com
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: refs/tags/${{ inputs.tag || github.ref_name }}
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: packages
+          path: packages
+      # Plain Node.js without npm packages, so nothing else runs next to the key.
+      - name: Submit to Microsoft Edge Add-ons
+        env:
+          EDGE_CLIENT_ID: ${{ secrets.EDGE_CLIENT_ID }}
+          EDGE_API_KEY: ${{ secrets.EDGE_API_KEY }}
+          EDGE_PRODUCT_ID: ${{ vars.EDGE_PRODUCT_ID }}
+        run: |
+          set -euo pipefail
+          version="$(jq -r .version package.json)"
+          node scripts/publish-edge.mjs "packages/atria-$version-chromium-store.zip"

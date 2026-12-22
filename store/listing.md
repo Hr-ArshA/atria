@@ -1,9 +1,9 @@
 # Store listing
 
-Texts and files for the Chrome Web Store and addons.mozilla.org (AMO). Upload the `-store` packages
+Texts and files for the Chrome Web Store, Microsoft Edge Add-ons and addons.mozilla.org (AMO). Upload the `-store` packages
 of a release, never the other ones: see [edition.d.ts](../src/edition.d.ts) for the difference.
 
-## Both stores
+## All stores
 
 **Name:** Atria
 
@@ -59,6 +59,24 @@ the browser. Then tick all three certifications.
 **Test instructions**
 
 > No account is needed. Open a new tab. The settings button is at the bottom right. Under Plugins, add Clock, Calendar, Bookmarks, Quick Notes, Tasks or Focus. Each one is part of sandbox.js and runs in its own sandboxed iframe without network access.
+
+## Microsoft Edge Add-ons
+
+Upload `atria-<version>-chromium-store.zip` in Partner Center, the same package as for Chrome.
+
+- **Category:** Productivity. **Markets:** all. **Language:** English. Persian is included in the package.
+- **Store logo:** `assets/icons/128.png`. **Small promotional tile:** `promo-small.png`. **Large
+  promotional tile:** `promo-marquee.png`. **Screenshots:** all six.
+- **Privacy policy:** https://github.com/Panahifarah/atria/blob/main/PRIVACY.md
+- **Website and support:** https://github.com/Panahifarah/atria and its issues.
+
+**Notes for certification**
+
+> No account is needed. Open a new tab. The settings button is at the bottom right. Under Plugins, add Clock, Calendar, Bookmarks, Quick Notes, Tasks or Focus. Each one is part of sandbox.js and runs in its own sandboxed iframe without network access.
+>
+> Build (Linux, Node.js 24, npm 11): `npm ci && npm run build:store`. The result is in dist/chromium-store and matches the package. Source: https://github.com/Panahifarah/atria
+
+The release workflow sends the same notes with later versions, from `scripts/publish-edge.mjs`.
 
 ## addons.mozilla.org
 

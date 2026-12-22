@@ -76,3 +76,23 @@ The release workflow can submit new versions to addons.mozilla.org by itself. Th
 be submitted by hand. After that, store an [API key](https://addons.mozilla.org/developers/addon/api/key/)
 as the secrets `AMO_JWT_ISSUER` and `AMO_JWT_SECRET` of the GitHub environment `addons.mozilla.org`, and
 set the repository variable `PUBLISH_FIREFOX` to `true`.
+
+The Chrome Web Store works the same way with
+[its API](https://developer.chrome.com/docs/webstore/api), after the first version was submitted by
+hand with its store listing and privacy tabs filled in. Create a
+[service account](https://developer.chrome.com/docs/webstore/service-accounts) in a Google Cloud
+project with the Chrome Web Store API turned on, add its email under Account in the Developer
+Dashboard, and store its JSON key as the secret `CWS_SERVICE_ACCOUNT` of the GitHub environment
+`chromewebstore.google.com`. Its variables `CWS_PUBLISHER_ID` and `CWS_ITEM_ID` name the item: the
+publisher id is under Publisher, Settings, and the item id on the item's Package tab. Then set the
+repository variable `PUBLISH_CHROME` to `true`. A service account is used because refresh tokens of
+an OAuth app in testing expire after seven days.
+
+So does Microsoft Edge Add-ons with
+[its API](https://learn.microsoft.com/en-us/microsoft-edge/extensions/update/api/using-addons-api),
+after the first version was submitted by hand in Partner Center. Under Microsoft Edge, Publish API,
+create API credentials, and store the Client ID and API key as the secrets `EDGE_CLIENT_ID` and
+`EDGE_API_KEY` of the GitHub environment `microsoftedge.microsoft.com`. Its variable
+`EDGE_PRODUCT_ID` is the product id from the add-on's Extension identity. Then set the repository
+variable `PUBLISH_EDGE` to `true`. The key expires: Partner Center shows when, and a new one goes
+into the same secret. Both stores take the `chromium-store` package.
