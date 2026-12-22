@@ -2,11 +2,14 @@ import { LANGUAGE_SETTINGS, type LanguageSetting } from './i18n.ts';
 import { ENGINE_IDS, isSearchTemplate, type EngineId } from './engines.ts';
 
 export const THEMES = ['system', 'light', 'dark'] as const;
+/** Defined in src/ui/tokens.css, where each is tested for contrast. The first is the default. */
+export const ACCENTS = ['indigo', 'teal', 'green', 'amber', 'violet'] as const;
 export const BACKGROUND_KINDS = ['default', 'color', 'image'] as const;
 export const BACKGROUND_FITS = ['cover', 'contain', 'tile'] as const;
 export const MAX_VEIL = 90;
 
 export type Theme = (typeof THEMES)[number];
+export type Accent = (typeof ACCENTS)[number];
 export type BackgroundKind = (typeof BACKGROUND_KINDS)[number];
 export type BackgroundFit = (typeof BACKGROUND_FITS)[number];
 
@@ -31,6 +34,7 @@ export interface Settings {
   version: 1;
   language: LanguageSetting;
   theme: Theme;
+  accent: Accent;
   search: { engine: EngineId; customUrl: string; newTab: boolean };
   background: BackgroundSettings;
   interface: { quietSettingsButton: boolean };
@@ -42,6 +46,7 @@ export const DEFAULT_SETTINGS: Settings = {
   version: 1,
   language: 'auto',
   theme: 'system',
+  accent: 'indigo',
   search: { engine: 'browser', customUrl: '', newTab: false },
   background: {
     kind: 'default',
@@ -97,6 +102,7 @@ export function normalizeSettings(stored: unknown): Settings {
     version: 1,
     language: oneOf(LANGUAGE_SETTINGS, raw.language, d.language),
     theme: oneOf(THEMES, raw.theme, d.theme),
+    accent: oneOf(ACCENTS, raw.accent, d.accent),
     search: {
       engine: engine === 'custom' && !customUrl ? d.search.engine : engine,
       customUrl,

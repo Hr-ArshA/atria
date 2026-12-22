@@ -1,4 +1,4 @@
-import { BACKGROUND_KINDS, isHexColor, THEMES, type Settings } from './settings.ts';
+import { ACCENTS, BACKGROUND_KINDS, isHexColor, THEMES, type Settings } from './settings.ts';
 
 export type Scheme = 'light' | 'dark';
 export type Phase = 'dawn' | 'day' | 'dusk' | 'night';
@@ -6,6 +6,8 @@ export type Phase = 'dawn' | 'day' | 'dusk' | 'night';
 /** The few facts that decide how the page looks, small enough to apply before the first paint. */
 export interface Paint {
   theme: Settings['theme'];
+  /** Missing in what an older version cached, which means the first accent. */
+  accent?: Settings['accent'];
   kind: Settings['background']['kind'];
   color: string;
   /** Brightness of the background on its own, or null when it follows the theme. */
@@ -15,13 +17,20 @@ export interface Paint {
 
 const CACHE_KEY = 'atria:paint';
 
-export function paintFrom({ theme, background }: Settings): Paint {
+export function paintFrom({ theme, accent, background }: Settings): Paint {
   const { kind, color, imageLuminance, imageOpacity } = background;
   // The color shows through where the image is transparent, so a new color changes the ink too.
   const behind = (1 - imageOpacity) * hexLuminance(color);
   const luminance =
     kind === 'image' ? imageLuminance + behind : kind === 'color' ? hexLuminance(color) : null;
-  return { theme, kind, color, luminance, veil: kind === 'image' ? background.veil / 100 : 0 };
+  return {
+    theme,
+    accent,
+    kind,
+    color,
+    luminance,
+    veil: kind === 'image' ? background.veil / 100 : 0,
+  };
 }
 
 export function hexLuminance(hex: string): number {
@@ -55,6 +64,7 @@ export function applyPaint(paint: Paint): void {
   root.dataset.scheme = scheme;
   root.dataset.ground = resolveGround(paint, scheme);
   root.dataset.background = paint.kind;
+  root.dataset.accent = paint.accent ?? ACCENTS[0];
   root.dataset.phase = phaseAt(new Date().getHours());
   root.style.setProperty('--background-color', paint.color);
 }
@@ -83,6 +93,7 @@ function isPaint(value: unknown): value is Paint {
   const paint = value as Record<string, unknown>;
   return (
     THEMES.includes(paint.theme as Paint['theme']) &&
+    (paint.accent === undefined || ACCENTS.includes(paint.accent as Settings['accent'])) &&
     BACKGROUND_KINDS.includes(paint.kind as Paint['kind']) &&
     isHexColor(paint.color) &&
     (paint.luminance === null || isShare(paint.luminance)) &&

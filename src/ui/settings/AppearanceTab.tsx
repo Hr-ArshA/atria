@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { LANGUAGE_SETTINGS, nativeName, t } from '../../core/i18n.ts';
 import { pruneImages, removeImage, saveImage } from '../../core/image.ts';
-import { MAX_VEIL, type BackgroundSettings, type Settings } from '../../core/settings.ts';
+import { ACCENTS, MAX_VEIL, type BackgroundSettings, type Settings } from '../../core/settings.ts';
 import type { ChangeSettings } from '../hooks.ts';
 import { Choice, Section, Select, Toggle } from './fields.tsx';
 
@@ -45,6 +45,24 @@ export function AppearanceTab({ settings, onChange }: Props) {
           ]}
           onChange={(theme) => onChange((current) => ({ ...current, theme }))}
         />
+        <fieldset class="field">
+          <legend>{t('accent')}</legend>
+          <div class="accents">
+            {ACCENTS.map((accent) => (
+              <button
+                key={accent}
+                type="button"
+                class="accent"
+                // Each accent as it looks in the current theme.
+                style={{ background: `var(--accent-${accent})` }}
+                aria-label={t(`accent.${accent}`)}
+                title={t(`accent.${accent}`)}
+                aria-pressed={accent === settings.accent}
+                onClick={() => onChange((current) => ({ ...current, accent }))}
+              />
+            ))}
+          </div>
+        </fieldset>
       </Section>
 
       <Section title={t('background')}>

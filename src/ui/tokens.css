@@ -9,7 +9,6 @@
   --surface: #fbfafd;
   --surface-sunk: #eeebf3;
   --line: #d6d1e0;
-  --accent: #3c4fa8;
   --on-accent: #ffffff;
   --danger: #a3273f;
   --veil: #ffffff;
@@ -21,7 +20,6 @@
   --surface: #231f3a;
   --surface-sunk: #312c4e;
   --line: #474066;
-  --accent: #aebbff;
   --on-accent: #1c1838;
   --danger: #ff9dae;
   --veil: #000000;
@@ -32,7 +30,6 @@
   --ground-ink-soft: #423d59;
   --ground-surface: rgb(255 255 255 / 0.55);
   --ground-line: rgb(37 33 59 / 0.22);
-  --ground-accent: #3c4fa8;
   --ground-on-accent: #ffffff;
 }
 :root[data-ground='dark'] {
@@ -40,8 +37,56 @@
   --ground-ink-soft: #d9d5ea;
   --ground-surface: rgb(20 16 40 / 0.45);
   --ground-line: rgb(244 242 251 / 0.24);
-  --ground-accent: #ccd4ff;
   --ground-on-accent: #1c1838;
+}
+
+/*
+ * The accents the user chooses from, each tested on every surface and background, see
+ * tests/design.test.ts. Only the hue differs; the lightness is the same for each role.
+ */
+:root {
+  --accent-indigo: #3c4fa8;
+  --accent-teal: #00666a;
+  --accent-green: #03672d;
+  --accent-amber: #7c4d00;
+  --accent-violet: #6c3e98;
+  --ground-accent-indigo: #3c4fa8;
+  --ground-accent-teal: #00666a;
+  --ground-accent-green: #03672d;
+  --ground-accent-amber: #7c4d00;
+  --ground-accent-violet: #6c3e98;
+  --accent: var(--accent-indigo);
+  --ground-accent: var(--ground-accent-indigo);
+}
+:root[data-scheme='dark'] {
+  --accent-indigo: #aebbff;
+  --accent-teal: #6ad3d9;
+  --accent-green: #92d29f;
+  --accent-amber: #e9b579;
+  --accent-violet: #ceb0f3;
+}
+:root[data-ground='dark'] {
+  --ground-accent-indigo: #ccd4ff;
+  --ground-accent-teal: #a8e3e6;
+  --ground-accent-green: #bce3c2;
+  --ground-accent-amber: #f1d1ac;
+  --ground-accent-violet: #e0cdf7;
+}
+:root[data-accent='teal'] {
+  --accent: var(--accent-teal);
+  --ground-accent: var(--ground-accent-teal);
+}
+:root[data-accent='green'] {
+  --accent: var(--accent-green);
+  --ground-accent: var(--ground-accent-green);
+}
+:root[data-accent='amber'] {
+  --accent: var(--accent-amber);
+  --ground-accent: var(--ground-accent-amber);
+}
+:root[data-accent='violet'] {
+  --accent: var(--accent-violet);
+  --ground-accent: var(--ground-accent-violet);
 }
 
 /* The default background. Walls belong to the theme, the sky to the hour. */

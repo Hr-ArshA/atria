@@ -52,3 +52,11 @@ test('JSON comparison ignores key order but not list order', () => {
   assert.ok(!sameJson([1, 2], [2, 1]));
   assert.equal(canonicalJson(undefined), '');
 });
+
+test('the accent is one of those tested, and is part of the look', () => {
+  assert.equal(DEFAULT_SETTINGS.accent, 'indigo');
+  assert.equal(normalizeSettings({ accent: 'violet' }).accent, 'violet');
+  for (const accent of ['red', '#ff0000', 3, null])
+    assert.equal(normalizeSettings({ accent }).accent, 'indigo', String(accent));
+  assert.equal(paintFrom(normalizeSettings({ accent: 'amber' })).accent, 'amber');
+});

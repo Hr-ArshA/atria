@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import { test } from 'node:test';
+import { ACCENTS } from '../src/core/settings.ts';
 
 const css = ['src/sandbox/sandbox.css']
   .concat(
@@ -57,9 +58,18 @@ test('every plugin color that the page passes on is defined for both grounds', (
   const tokens = readFileSync('src/ui/tokens.css', 'utf8');
   const sandbox = readFileSync('src/sandbox/sandbox.ts', 'utf8');
   const hooks = readFileSync('src/ui/hooks.ts', 'utf8');
+  const values = (name: string) =>
+    [...tokens.matchAll(new RegExp(`${name}:\\s*([^;]+);`, 'g'))].map(([, value]) => value!);
+  // Defined once for each ground, or chosen from colors that are, as the accent is.
+  const definedForBoth = (name: string): boolean => {
+    const found = values(name);
+    const chosen = found.flatMap((value) => value.match(/^var\((--[\w-]+)\)$/)?.[1] ?? []);
+    return chosen.length === found.length
+      ? chosen.every(definedForBoth)
+      : chosen.length === 0 && found.length === 2;
+  };
   for (const [, name] of hooks.matchAll(/color\('(--ground-[\w-]+)'\)/g)) {
-    const defined = tokens.match(new RegExp(`${name}:`, 'g')) ?? [];
-    assert.equal(defined.length, 2, `${name} in the light and the dark ground`);
+    assert.ok(definedForBoth(name!), `${name} in the light and the dark ground`);
   }
   for (const [, key] of hooks.matchAll(/(\w+): color\('--ground-/g)) {
     assert.match(sandbox, new RegExp(`colors\\.${key}\\)`), `${key} reaches the plugin's CSS`);
@@ -79,7 +89,7 @@ function contrast(a: string, b: string): number {
   return (high! + 0.05) / (low! + 0.05);
 }
 
-test('ground ink, soft ink and accent are readable on every color of the default sky', () => {
+test('ground ink, soft ink and every accent are readable on every color of the default sky, and every accent on the panels', () => {
   const tokens = readFileSync('src/ui/tokens.css', 'utf8');
   // Each rule of tokens.css, by its selector.
   const rules = [...tokens.matchAll(/([^{}]+)\{([^}]*)\}/g)].map(([, selector, body]) => ({
@@ -91,15 +101,41 @@ test('ground ink, soft ink and accent are readable on every color of the default
       ]),
     ),
   }));
+  const valuesOf = (selector: string): Record<string, string> =>
+    Object.assign(
+      {},
+      ...rules.filter((rule) => rule.selector === selector).map((rule) => rule.values),
+    );
   const SKY = /^--(wall|sky)-/;
+
+  // In the settings panel and the search bar: the accent marks selection and focus, and fills the
+  // main button. 4.5 so that it can be used for text as well.
+  for (const scheme of ['light', 'dark'] as const) {
+    const panel = {
+      ...valuesOf(':root'),
+      ...(scheme === 'dark' ? valuesOf(":root[data-scheme='dark']") : {}),
+    };
+    for (const accent of ACCENTS) {
+      const color = panel[`accent-${accent}`]!;
+      for (const [other, name] of [
+        [panel.surface!, 'surface'],
+        [panel['surface-sunk']!, 'surface-sunk'],
+        [panel['on-accent']!, 'on-accent'],
+      ] as const) {
+        const measured = contrast(color, other);
+        assert.ok(
+          measured >= 4.5,
+          `${scheme} ${accent} ${color} with ${name}: ${measured.toFixed(2)}`,
+        );
+      }
+    }
+  }
   let checked = 0;
   for (const scheme of ['light', 'dark'] as const) {
     // The default background has no luminance of its own, so the ground follows the theme.
-    const ground = rules.find((rule) =>
-      scheme === 'light'
-        ? rule.selector === ':root' && rule.values['ground-ink']
-        : rule.selector === ":root[data-ground='dark']",
-    )!.values;
+    const ground = valuesOf(scheme === 'light' ? ':root' : ":root[data-ground='dark']");
+    const accents = Object.keys(ground).filter((name) => name.startsWith('ground-accent-'));
+    assert.equal(accents.length, ACCENTS.length, `a ground accent for each accent, ${scheme}`);
     const skies = rules.filter((rule) =>
       scheme === 'light'
         ? !rule.selector.includes('dark')
@@ -112,7 +148,7 @@ test('ground ink, soft ink and accent are readable on every color of the default
         for (const [token, needed] of [
           ['ground-ink', 4.5],
           ['ground-ink-soft', 4.5],
-          ['ground-accent', 3],
+          ...accents.map((accent) => [accent, 3] as const),
         ] as const) {
           const measured = contrast(ground[token]!, color);
           assert.ok(measured >= needed, `${token} on ${at}: ${measured.toFixed(2)} < ${needed}`);

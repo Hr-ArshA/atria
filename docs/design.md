@@ -57,7 +57,9 @@ Rules:
 
 - **No color is written out** outside `tokens.css`: no hex value and no named color. A test checks
   that for the page and the included plugins. Shadows are the one exception, see Depth.
-- **One accent.** Red is only for `--danger`. There is no second highlight color.
+- **One accent.** Red is only for `--danger`. There is no second highlight color. The user chooses the
+  accent from five in `tokens.css`, each defined for both themes and both grounds, with only the hue
+  differing. A test checks every one of them on the panels and on every color of the default sky.
 - **Content colors are the exception.** When the color itself carries information, such as the tile
   of a bookmark, it may be generated, as long as all colors share one lightness and the text on them
   keeps 4.5:1. Write down why in the code.

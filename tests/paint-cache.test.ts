@@ -31,6 +31,7 @@ test('a missing or damaged look is not used', () => {
     '[]',
     JSON.stringify({ ...valid, theme: 'neon' }),
     JSON.stringify({ ...valid, kind: 'video' }),
+    JSON.stringify({ ...valid, accent: 'red; }' }),
     JSON.stringify({ ...valid, color: 'red; }' }),
     JSON.stringify({ ...valid, luminance: 2 }),
     JSON.stringify({ ...valid, veil: '20' }),
@@ -41,4 +42,12 @@ test('a missing or damaged look is not used', () => {
   }
   cache(JSON.stringify({ ...valid, kind: 'default', luminance: null }));
   assert.notEqual(cachedPaint(), null, 'a background that follows the theme has no brightness');
+});
+
+test('a look cached before accents could be chosen is still used, with the first accent', () => {
+  const older = { theme: 'dark', kind: 'color', color: '#101010', luminance: 0.1, veil: 0 };
+  cache(JSON.stringify(older));
+  assert.deepEqual(cachedPaint(), older);
+  cache(JSON.stringify({ ...older, accent: 'teal' }));
+  assert.equal(cachedPaint()?.accent, 'teal');
 });

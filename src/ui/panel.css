@@ -302,26 +302,31 @@ small {
   gap: 18px;
 }
 
-.swatches {
+.swatches,
+.accents {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 10px;
 }
-.swatch {
+/* Accents look like the background swatches, but are found apart from them. */
+.swatch,
+.accent {
   width: 32px;
   height: 32px;
   padding: 0;
   border: 1px solid var(--line);
   border-radius: var(--radius-inner);
 }
-.swatch[aria-pressed='true'] {
+.swatch[aria-pressed='true'],
+.accent[aria-pressed='true'] {
   /* The pressed cue stays visible inside the swatch while focus draws its own outer ring. */
   box-shadow:
     inset 0 0 0 2px var(--surface),
     inset 0 0 0 4px var(--accent);
 }
-.swatch:focus-visible {
+.swatch:focus-visible,
+.accent:focus-visible {
   outline: 2px solid var(--ink);
   outline-offset: 4px;
 }
