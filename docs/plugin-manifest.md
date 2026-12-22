@@ -67,6 +67,34 @@ possible for `http://localhost` and `http://127.0.0.1`, with an optional port.
 
 The user can move the widget to any of these or anywhere else. Its height follows the content, up to 480 pixels.
 
+### Sizes
+
+Instead of one `width`, a widget can offer two to four sizes that the user chooses from, in its menu
+and its options. The plugin decides what each size shows, and reads the current one as
+[`atria.widget.size`](plugin-api.md#atriawidgetsize).
+
+```json
+"widget": {
+  "placement": "above-search",
+  "sizes": [
+    { "name": "small", "label": "Small", "width": 320 },
+    { "name": "medium", "label": "Medium", "width": 520, "default": true },
+    { "name": "large", "label": "Large", "width": 640 }
+  ]
+}
+```
+
+| Field     | Rules                                                                    |
+| --------- | ------------------------------------------------------------------------ |
+| `name`    | Lowercase letters, digits and hyphens, up to 20. What the plugin is told |
+| `label`   | Up to 30 characters. What the user sees                                  |
+| `width`   | 120 to 640 pixels                                                        |
+| `default` | `true` for at most one size. Without it, the first one is the default    |
+
+With `sizes`, `width` is ignored. A size the user chose stays chosen through updates and backups, as
+long as the plugin still offers it. Atria before 0.4 ignores `sizes` and uses `width`, so give both
+if the plugin should look right there too.
+
 ## Settings
 
 Each setting has a `key`, a `type`, a `label`, a `default` and optionally a `description`. Keys
@@ -85,7 +113,8 @@ the plugin gets the default instead.
 ## Translations
 
 `locales` holds translations by language tag. Everything in it is optional, and what is missing stays as
-it is in the manifest. `options` maps the value of a `select` to its label.
+it is in the manifest. `options` maps the value of a `select` to its label, and `sizes` the name of a
+size to its label.
 
 ```json
 "locales": {
@@ -95,7 +124,8 @@ it is in the manifest. `options` maps the value of a `select` to its label.
     "settings": {
       "city": { "label": "شهر" },
       "unit": { "label": "واحد", "options": { "c": "سلسیوس", "f": "فارنهایت" } }
-    }
+    },
+    "sizes": { "small": "کوچک", "large": "بزرگ" }
   }
 }
 ```

@@ -97,6 +97,13 @@ property, which is why the example uses `?.`. Names and settings are translated 
 Shows the plugin on the page and returns the element to render into. A plugin has one widget. Without
 this call it runs invisibly. Atria follows the height of the element.
 
+### `atria.widget.size`
+
+The name of the size the user chose for the widget, from `widget.sizes` in the
+[manifest](plugin-manifest.md#sizes), or `null` if the widget offers none. A `size` event follows each
+change, and the plugin keeps running. Atria before 0.4 does not have it, so read it as
+`atria.widget?.size`.
+
 ### `atria.settings.get()`
 
 The current values of the settings in the manifest, with defaults filled in.
@@ -168,6 +175,7 @@ Returns a function that removes the listener.
 | `settings` | All values       | The user changed a setting                                              |
 | `theme`    | The theme        | The theme or background changed                                         |
 | `storage`  | `{ key, value }` | A stored value changed in any tab, including by this plugin in this one |
+| `size`     | The size's name  | The user chose another size for the widget                              |
 
 ## Compatibility
 

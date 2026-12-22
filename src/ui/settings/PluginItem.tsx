@@ -14,6 +14,7 @@ import {
   isValidValue,
   localizeManifest,
   resolveConfig,
+  sizeOf,
   TEXT_LIMIT,
 } from '../../plugins/manifest.ts';
 import {
@@ -21,6 +22,7 @@ import {
   setConfigValue,
   setEnabled,
   setPlacement,
+  setSize,
   uninstall,
   type InstalledPlugin,
 } from '../../plugins/registry.ts';
@@ -110,6 +112,14 @@ export function PluginItem({ plugin, status, onReview, handle, style, dragged, o
             onChange={(place) => {
               if (place !== 'free') void setPlacement(id, place);
             }}
+          />
+        )}
+        {manifest.widget?.sizes && (
+          <Select
+            label={t('plugin.size')}
+            value={sizeOf(manifest, plugin.size)!.name}
+            options={manifest.widget.sizes.map(({ name, label }) => ({ value: name, label }))}
+            onChange={(size) => void setSize(id, size).catch(console.error)}
           />
         )}
         <PluginConfig id={id} fields={manifest.settings} source={plugin.manifest} />

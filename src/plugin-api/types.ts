@@ -47,16 +47,33 @@ export interface PluginManifest {
   permissions: Permission[];
   /** Origins that `atria.network.fetch` may reach. Requires the `network` permission. */
   hosts: string[];
-  widget?: { placement: Placement; width: number };
+  widget?: {
+    placement: Placement;
+    /** With sizes, the width of the default one. */
+    width: number;
+    /** Sizes the user can choose from, in order. Absent or two to four. */
+    sizes?: WidgetSize[];
+    /** The name of the size a widget has until the user picks another. */
+    defaultSize?: string;
+  };
   settings: SettingField[];
   /** Translations of the texts above, by language tag such as `fa` or `pt-BR`. */
   locales?: Record<string, ManifestTranslation>;
+}
+
+/** A width that a widget offers, under a name that the plugin knows and a label that people see. */
+export interface WidgetSize {
+  name: string;
+  label: string;
+  width: number;
 }
 
 /** Everything is optional. What is missing stays as it is in the manifest. */
 export interface ManifestTranslation {
   name?: string;
   description?: string;
+  /** Labels of the widget's sizes, by their name. */
+  sizes?: Record<string, string>;
   /** By the key of the setting. `options` maps each value to its label. */
   settings?: Record<
     string,
@@ -101,6 +118,8 @@ export interface AtriaEvents {
   theme: PluginTheme;
   /** A stored value changed, in this tab or another one. `value` is undefined after removal. */
   storage: { key: string; value: unknown };
+  /** The user chose another of the widget's sizes. Carries its name. */
+  size: string;
 }
 
 export interface AtriaApi {
@@ -117,6 +136,11 @@ export interface AtriaApi {
   };
   readonly settings: { get(): SettingValues };
   readonly theme: { get(): PluginTheme };
+  /**
+   * The name of the widget's current size, from `widget.sizes` in the manifest, or null without
+   * sizes. Atria before 0.4 does not have it.
+   */
+  readonly widget: { readonly size: string | null };
   /** Private to this plugin. Values must be JSON-serializable. */
   readonly storage: {
     get(key: string): Promise<unknown>;

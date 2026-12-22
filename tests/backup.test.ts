@@ -4,7 +4,13 @@ import { stored } from './fake-chrome.ts';
 import { createBackup, parseBackup } from '../src/backup.ts';
 import { replaceAll } from '../src/core/storage.ts';
 import { parseManifest } from '../src/plugins/manifest.ts';
-import { install, setConfigValue, setPlacement, setPosition } from '../src/plugins/registry.ts';
+import {
+  install,
+  setConfigValue,
+  setPlacement,
+  setPosition,
+  setSize,
+} from '../src/plugins/registry.ts';
 import type { PluginPackage } from '../src/plugins/sources.ts';
 
 const size = { key: 'size', type: 'number', label: 'Size', default: 1, min: 1, max: 9 };
@@ -162,4 +168,20 @@ test('replacing all values is undone when the new ones do not fit', async () => 
 
   await replaceAll({ settings: 5 });
   assert.deepEqual(Object.fromEntries(stored), { settings: 5 });
+});
+
+test('a chosen widget size is backed up, and restored while the plugin still offers it', async () => {
+  const sizes = [
+    { name: 'small', label: 'Small', width: 200 },
+    { name: 'large', label: 'Large', width: 400 },
+  ];
+  const sized = pkg('sized', { widget: { sizes } });
+  await install(sized, { type: 'development', url: 'http://localhost:1/' });
+  await setSize('sized', 'large');
+  const content = JSON.parse(await (await createBackup()).text());
+  assert.equal(parseBackup(JSON.stringify(content), [])!.plugins[0]?.size, 'large');
+
+  // A size that the plugin no longer has is left out.
+  content.plugins[0].size = 'huge';
+  assert.equal(parseBackup(JSON.stringify(content), [])!.plugins[0]?.size, undefined);
 });

@@ -191,6 +191,12 @@ label {
 .slot-free .widget.is-visible {
   position: absolute;
 }
+/* Above and below the search bar a widget may be wider than the bar, up to the 640 pixels a
+   manifest allows, and stays centred on it. */
+.slot-above .widget,
+.slot-below .widget {
+  max-width: calc(100vw - 48px);
+}
 .plugin-frame {
   display: block;
   width: 100%;
@@ -465,4 +471,28 @@ label {
 }
 .widget-menu .button-danger {
   margin-block: 4px 2px;
+}
+/* The sizes a widget offers, side by side, the current one filled in. */
+.widget-menu-sizes {
+  display: flex;
+  gap: 2px;
+  margin: 0 2px 4px;
+  padding: 2px;
+  border-radius: var(--radius-inner);
+  background: var(--surface-sunk);
+}
+.widget-menu-sizes button {
+  flex: 1;
+  height: 30px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: var(--radius-inner);
+  background: none;
+  color: var(--ink-soft);
+  white-space: nowrap;
+}
+.widget-menu-sizes button[aria-pressed='true'] {
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: inset 0 0 0 1px var(--line);
 }

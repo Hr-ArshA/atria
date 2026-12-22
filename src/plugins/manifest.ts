@@ -9,6 +9,7 @@ import {
   type PluginManifest,
   type SettingField,
   type SettingValues,
+  type WidgetSize,
 } from '../plugin-api/types.ts';
 
 export type ManifestResult =
@@ -17,6 +18,7 @@ export type ManifestResult =
 const ID = /^[a-z0-9]+(?:[.-][a-z0-9]+)*$/;
 const VERSION = /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/;
 const SETTING_KEY = /^[a-z][A-Za-z0-9]{0,39}$/;
+const SIZE_NAME = /^[a-z][a-z0-9-]{0,19}$/;
 const HOST = /^https:\/\/(?:\*\.)?[a-z0-9-]+(?:\.[a-z0-9-]+)+$/;
 const LOCAL_HOST = /^http:\/\/(?:localhost|127\.0\.0\.1)(?::\d{1,5})?$/;
 
@@ -141,10 +143,56 @@ function parseWidget(value: unknown, errors: string[]): PluginManifest['widget']
     errors.push(`"widget.placement" must be one of ${PLACEMENTS.join(', ')}.`);
   }
   const { min, max } = WIDGET_WIDTH;
+  const sized = parseSizes(value.sizes, errors);
+  if (sized) return { placement: placement as Placement, ...sized };
   if (typeof width !== 'number' || !(width >= min && width <= max)) {
     errors.push(`"widget.width" must be a number from ${min} to ${max}.`);
   }
   return { placement: placement as Placement, width: width as number };
+}
+
+/** Two to four sizes with names, labels and widths, of which at most one says it is the default. */
+function parseSizes(value: unknown, errors: string[]) {
+  if (value === undefined) return undefined;
+  const { min, max } = WIDGET_WIDTH;
+  const problem = (text: string) => {
+    errors.push(text);
+    return undefined;
+  };
+  if (!Array.isArray(value) || value.length < 2 || value.length > 4) {
+    return problem('"widget.sizes" must be a list of two to four sizes.');
+  }
+  const sizes: WidgetSize[] = [];
+  const defaults: string[] = [];
+  for (const [index, raw] of value.entries()) {
+    const at = `"widget.sizes" entry ${index + 1}`;
+    if (!isObject(raw)) return problem(`${at} must be an object.`);
+    const { name, label, width } = raw;
+    if (typeof name !== 'string' || !SIZE_NAME.test(name)) {
+      return problem(`${at} needs a "name" of lowercase letters, digits and hyphens, up to 20.`);
+    }
+    if (sizes.some((size) => size.name === name)) return problem(`${at} repeats "${name}".`);
+    if (typeof label !== 'string' || !label.trim() || label.length > 30) {
+      return problem(`${at} needs a "label" of up to 30 characters.`);
+    }
+    if (typeof width !== 'number' || !(width >= min && width <= max)) {
+      return problem(`${at} needs a "width" from ${min} to ${max}.`);
+    }
+    if (raw.default === true) defaults.push(name);
+    sizes.push({ name, label, width });
+  }
+  if (defaults.length > 1) return problem('Only one of "widget.sizes" can be the default.');
+  const chosen = sizes.find(({ name }) => name === defaults[0]) ?? sizes[0]!;
+  return { width: chosen.width, sizes, defaultSize: chosen.name };
+}
+
+/** The widget's current size: the user's choice while the manifest still offers it. */
+export function sizeOf(manifest: PluginManifest, chosen: string | undefined): WidgetSize | null {
+  const { sizes, defaultSize } = manifest.widget ?? {};
+  if (!sizes) return null;
+  return (
+    sizes.find(({ name }) => name === chosen) ?? sizes.find(({ name }) => name === defaultSize)!
+  );
 }
 
 function parseSettings(value: unknown, errors: string[]): SettingField[] {
@@ -225,7 +273,15 @@ function parseTranslation(raw: unknown): ManifestTranslation | null {
       ];
     }),
   );
-  const result = { ...texts(raw, { name: 60, description: 200 }), settings };
+  const sizes = Object.entries(object(raw.sizes)).map(([size, label]) => [
+    size,
+    text(label, 30) ?? '',
+  ]);
+  const result = {
+    ...texts(raw, { name: 60, description: 200 }),
+    settings,
+    ...(sizes.length && { sizes: Object.fromEntries(sizes) as Record<string, string> }),
+  };
   return valid ? result : null;
 }
 
@@ -237,11 +293,21 @@ export function localizeManifest(
   const { locales = {} } = manifest;
   const tag = matchLanguage(language, Object.keys(locales));
   if (!tag) return manifest;
-  const { name, description, settings = {} } = locales[tag]!;
+  const { name, description, settings = {}, sizes: labels = {} } = locales[tag]!;
+  const { widget } = manifest;
   return {
     ...manifest,
     name: name ?? manifest.name,
     description: description ?? manifest.description,
+    ...(widget?.sizes && {
+      widget: {
+        ...widget,
+        sizes: widget.sizes.map((size) => ({
+          ...size,
+          label: Object.hasOwn(labels, size.name) ? labels[size.name]! : size.label,
+        })),
+      },
+    }),
     settings: manifest.settings.map((field) => {
       const texts = Object.hasOwn(settings, field.key) ? settings[field.key]! : {};
       const { options: labels = {}, ...rest } = texts;

@@ -101,12 +101,14 @@ test('with the keyboard alone: open, move through, close, and the focus comes ba
   const menu = menuOf(page, 'Clock');
   await menu.waitFor();
   assert.equal(await menuButton(page, 'Clock').getAttribute('aria-expanded'), 'true');
-  await waitForFocus(page, 'Options');
-  await page.keyboard.press('ArrowDown');
-  await waitForFocus(page, 'Move');
-  await page.keyboard.press('ArrowDown');
-  await page.keyboard.press('ArrowDown');
-  await waitForFocus(page, 'Options');
+  // The clock's sizes come first, then what can be done with it; the keys go round.
+  await waitForFocus(page, 'Small');
+  for (const name of ['Medium', 'Large', 'Options', 'Move', 'Remove', 'Small']) {
+    await page.keyboard.press('ArrowDown');
+    await waitForFocus(page, name);
+  }
+  await page.keyboard.press('ArrowUp');
+  await waitForFocus(page, 'Remove');
   if (SCREENSHOTS) await page.screenshot({ path: join(SCREENSHOTS, 'widget-menu.png') });
   await page.keyboard.press('Escape');
   await menu.waitFor({ state: 'detached' });

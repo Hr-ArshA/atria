@@ -111,6 +111,7 @@
   "plugin.sitesSent": "درخواست‌ها: {count}.",
   "plugin.sitesLast": "آخرین: {time}.",
   "plugin.sitesRefused": "مجاز نبود: {count}.",
+  "plugin.size": "اندازه",
   "plugin.storage": "داده‌های ذخیره‌شده: {used} از {limit}.",
   "plugin.storageNearly": "تقریباً پر است. وقتی پر شود، {name} دیگر نمی‌تواند چیزی ذخیره کند.",
   "plugin.storageFull": "پر است. تا چیزی از ذخیره‌های {name} حذف نشود، نمی‌تواند بیشتر ذخیره کند.",

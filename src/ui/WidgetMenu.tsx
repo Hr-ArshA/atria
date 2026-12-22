@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { t } from '../core/i18n.ts';
-import { localizeManifest } from '../plugins/manifest.ts';
-import { uninstall, type InstalledPlugin } from '../plugins/registry.ts';
+import { localizeManifest, sizeOf } from '../plugins/manifest.ts';
+import { setSize, uninstall, type InstalledPlugin } from '../plugins/registry.ts';
 
 interface Props {
   plugin: InstalledPlugin;
@@ -23,7 +23,10 @@ const EDGE = 8;
 export function WidgetMenu({ plugin, button, onOptions, onMove, onClose }: Props) {
   const menu = useRef<HTMLDivElement>(null);
   const [asking, setAsking] = useState(false);
-  const { name } = localizeManifest(plugin.manifest);
+  const manifest = localizeManifest(plugin.manifest);
+  const { name } = manifest;
+  const sizes = manifest.widget?.sizes;
+  const current = sizeOf(manifest, plugin.size)?.name;
   const closeRef = useRef(onClose);
   closeRef.current = onClose;
 
@@ -61,22 +64,29 @@ export function WidgetMenu({ plugin, button, onOptions, onMove, onClose }: Props
     };
   }, [button]);
 
-  // Below the button and lined up with its end, or above it where there is no room below.
+  // Below the button and lined up with its end, or above it where there is no room below. Again
+  // whenever the widget changes size, which moves the button along with its edge.
   useLayoutEffect(() => {
     const element = menu.current!;
-    const anchor = button.getBoundingClientRect();
-    const { offsetWidth: width, offsetHeight: height } = element;
-    const left = Math.min(
-      Math.max(anchor.right - width, EDGE),
-      document.documentElement.clientWidth - width - EDGE,
-    );
-    const below = anchor.bottom + GAP;
-    const top =
-      below + height <= window.innerHeight - EDGE
-        ? below
-        : Math.max(anchor.top - GAP - height, EDGE);
-    element.style.left = `${left}px`;
-    element.style.top = `${top}px`;
+    const place = () => {
+      const anchor = button.getBoundingClientRect();
+      const { offsetWidth: width, offsetHeight: height } = element;
+      const left = Math.min(
+        Math.max(anchor.right - width, EDGE),
+        document.documentElement.clientWidth - width - EDGE,
+      );
+      const below = anchor.bottom + GAP;
+      const top =
+        below + height <= window.innerHeight - EDGE
+          ? below
+          : Math.max(anchor.top - GAP - height, EDGE);
+      element.style.left = `${left}px`;
+      element.style.top = `${top}px`;
+    };
+    place();
+    const observer = new ResizeObserver(place);
+    if (button.parentElement) observer.observe(button.parentElement);
+    return () => observer.disconnect();
   }, [button, asking]);
 
   // First the first item; after Keep, Remove again.
@@ -115,6 +125,20 @@ export function WidgetMenu({ plugin, button, onOptions, onMove, onClose }: Props
       onKeyDown={onKeyDown}
     >
       <strong>{name}</strong>
+      {!asking && sizes && (
+        <div class="widget-menu-sizes" role="group" aria-label={t('plugin.size')}>
+          {sizes.map((size) => (
+            <button
+              key={size.name}
+              type="button"
+              aria-pressed={size.name === current}
+              onClick={() => void setSize(plugin.id, size.name).catch(console.error)}
+            >
+              {size.label}
+            </button>
+          ))}
+        </div>
+      )}
       {asking ? (
         <>
           <button

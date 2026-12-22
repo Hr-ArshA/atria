@@ -4,7 +4,7 @@ import { KEYS, onStorageChange, read } from '../core/storage.ts';
 import type { HostMessage, InitMessage, PluginMessage } from '../plugin-api/protocol.ts';
 import type { Placement, PluginTheme } from '../plugin-api/types.ts';
 import { handleRequest } from './broker.ts';
-import { localizeManifest, resolveConfig, WIDGET_WIDTH } from './manifest.ts';
+import { localizeManifest, resolveConfig, sizeOf, WIDGET_WIDTH } from './manifest.ts';
 import { load, type FreePosition, type InstalledPlugin, type LoadedPlugin } from './registry.ts';
 
 export type PluginStatus =
@@ -21,6 +21,8 @@ interface Running {
   frame: HTMLIFrameElement;
   /** Holds the frame and its menu button, and takes the widget's place on the page. */
   widget: HTMLElement;
+  /** The size the plugin was told about. Changing it needs no restart. */
+  size: string | null;
   port: MessagePort;
   stop(): Promise<void>;
 }
@@ -34,6 +36,10 @@ interface Options {
   /** The user pressed the menu button of a widget. */
   onMenu(id: string, button: HTMLElement): void;
 }
+
+/** The width of the widget in the size it has now. */
+const widthOf = ({ manifest, size }: InstalledPlugin) =>
+  sizeOf(manifest, size)?.width ?? manifest.widget?.width ?? WIDGET_WIDTH.default;
 
 export const placementOf = (plugin: InstalledPlugin): Placement | 'free' =>
   plugin.position
@@ -133,7 +139,7 @@ export class PluginRuntime {
     notice.setAttribute('role', 'status');
     // The slots keep left and right as placed, but the text reads in the user's language.
     notice.dir = locale().direction;
-    notice.style.width = `${installed.manifest.widget?.width ?? WIDGET_WIDTH.default}px`;
+    notice.style.width = `${widthOf(installed)}px`;
     notice.style.order = String(order);
     const title = document.createElement('strong');
     title.textContent = t('failure.widgetStopped', { name });
@@ -184,6 +190,12 @@ export class PluginRuntime {
       const current = this.#running.get(id);
       if (current?.signature === signature) {
         current.widget.style.order = String(order);
+        current.widget.style.width = `${widthOf(installed)}px`;
+        const size = sizeOf(plugin.manifest, installed.size)?.name ?? null;
+        if (size && size !== current.size) {
+          current.size = size;
+          send(current.port, { type: 'event', name: 'size', data: size });
+        }
         if (installed.position) this.#options.place(current.widget, installed.position);
         return;
       }
@@ -245,7 +257,8 @@ export class PluginRuntime {
     const widget = document.createElement('div');
     widget.className = 'widget';
     widget.dataset.widget = id;
-    widget.style.width = `${manifest.widget?.width ?? WIDGET_WIDTH.default}px`;
+    widget.style.width = `${widthOf(installed)}px`;
+    const size = sizeOf(manifest, installed.size)?.name ?? null;
     widget.style.order = String(order);
     widget.append(menu, frame);
 
@@ -280,6 +293,7 @@ export class PluginRuntime {
         theme,
         settings,
         locale: locale(),
+        size,
       };
       // A sandboxed frame has an opaque origin, which only "*" can address.
       frame.contentWindow?.postMessage(init, '*', [remote]);
@@ -324,6 +338,7 @@ export class PluginRuntime {
       signature,
       frame,
       widget,
+      size,
       port,
       stop: async () => {
         send(port, { type: 'deactivate' });

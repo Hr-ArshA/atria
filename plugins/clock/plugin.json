@@ -1,13 +1,20 @@
 {
   "id": "clock",
   "name": "Clock",
-  "version": "1.0.2",
+  "version": "1.1.0",
   "apiVersion": 1,
   "description": "The time and date in your language.",
   "author": "Atria",
   "icon": "icon.svg",
   "entry": "main.js",
-  "widget": { "placement": "above-search", "width": 520 },
+  "widget": {
+    "placement": "above-search",
+    "sizes": [
+      { "name": "small", "label": "Small", "width": 320 },
+      { "name": "medium", "label": "Medium", "width": 520, "default": true },
+      { "name": "large", "label": "Large", "width": 640 }
+    ]
+  },
   "settings": [
     {
       "key": "hours",
@@ -42,7 +49,8 @@
         "showSeconds": {
           "label": "نمایش ثانیه"
         }
-      }
+      },
+      "sizes": { "small": "کوچک", "medium": "متوسط", "large": "بزرگ" }
     }
   }
 }

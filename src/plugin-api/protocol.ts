@@ -10,6 +10,8 @@ export interface InitMessage {
   settings: SettingValues;
   /** See `Locale` in core/i18n.ts. */
   locale: { language: string; format: string; direction: 'ltr' | 'rtl' };
+  /** The name of the widget's size, or null if it offers none. */
+  size: string | null;
 }
 
 export type HostMessage =

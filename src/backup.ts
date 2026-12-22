@@ -33,6 +33,7 @@ interface RestoredPlugin {
   enabled: boolean;
   placement?: Placement;
   position?: FreePosition;
+  size?: string;
   config: Values;
   data: Values;
 }
@@ -55,12 +56,13 @@ export async function createBackup(): Promise<Blob> {
   const plugins = (
     await Promise.all(
       (await listInstalled()).map(
-        async ({ id, source, manifest, icon, enabled, placement, position }) => ({
+        async ({ id, source, manifest, icon, enabled, placement, position, size }) => ({
           id,
           bundled: source.type === 'bundled',
           enabled,
           placement,
           position,
+          size,
           config: await read(KEYS.pluginConfig(id)),
           data: await read(KEYS.pluginData(id)),
           // A plugin under development comes back as a copy of the code that ran last.
@@ -183,6 +185,9 @@ function parsePlugin(raw: Values, id: string, bundled: PluginPackage[]): Restore
     ...(isPosition(raw.position) && {
       position: { x: raw.position.x, y: raw.position.y },
     }),
+    // Only a size that this version of the plugin still offers.
+    ...(typeof raw.size === 'string' &&
+      manifest.widget?.sizes?.some(({ name }) => name === raw.size) && { size: raw.size }),
   };
 }
 
@@ -244,6 +249,7 @@ const toInstalled = (plugin: RestoredPlugin): InstalledPlugin => ({
   ...(plugin.icon && { icon: plugin.icon }),
   ...(plugin.placement && { placement: plugin.placement }),
   ...(plugin.position && { position: plugin.position }),
+  ...(plugin.size && { size: plugin.size }),
 });
 
 const ICON = /^data:image\/(?:svg\+xml|png|webp);base64,[A-Za-z0-9+/]+=*$/;

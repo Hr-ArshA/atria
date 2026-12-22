@@ -1,7 +1,13 @@
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { clampToRange, parseManifest, resolveConfig } from '../src/plugins/manifest.ts';
+import {
+  clampToRange,
+  localizeManifest,
+  parseManifest,
+  resolveConfig,
+  sizeOf,
+} from '../src/plugins/manifest.ts';
 import { isCovered } from '../src/plugins/permissions.ts';
 import { parseDevelopmentUrl } from '../src/plugins/sources.ts';
 
@@ -118,4 +124,60 @@ test('development plugins only load from this computer', () => {
   for (const bad of ['https://example.com/', 'http://localhost.evil.com/', 'file:///a', 'x']) {
     assert.equal(parseDevelopmentUrl(bad), null, bad);
   }
+});
+
+const SIZES = [
+  { name: 'small', label: 'Small', width: 200 },
+  { name: 'large', label: 'Large', width: 400, default: true },
+];
+
+test('a widget can offer sizes, and its width is that of the default one', () => {
+  const { widget } = parse({ widget: { sizes: SIZES } });
+  assert.equal(widget!.width, 400);
+  assert.equal(widget!.defaultSize, 'large');
+  assert.deepEqual(
+    widget!.sizes!.map(({ name }) => name),
+    ['small', 'large'],
+  );
+  // Without one marked as the default, the first one is.
+  const first = parse({
+    widget: { sizes: SIZES.map(({ name, label, width }) => ({ name, label, width })) },
+  });
+  assert.equal(first.widget!.defaultSize, 'small');
+});
+
+test('sizes that cannot work are refused with a clear message', () => {
+  const sizes = (list: unknown) => ({ widget: { sizes: list } });
+  rejects(sizes([SIZES[0]]), /two to four/);
+  rejects(sizes('large'), /two to four/);
+  rejects(
+    sizes([...SIZES, ...SIZES.map((size) => ({ ...size, name: `${size.name}-2` })), SIZES[0]]),
+    /two to four/,
+  );
+  rejects(sizes([{ ...SIZES[0], name: 'Small' }, SIZES[1]]), /"name" of lowercase/);
+  rejects(sizes([SIZES[0], { ...SIZES[1], name: 'small' }]), /repeats "small"/);
+  rejects(sizes([{ ...SIZES[0], label: '' }, SIZES[1]]), /"label"/);
+  rejects(sizes([{ ...SIZES[0], width: 100 }, SIZES[1]]), /"width" from 120 to 640/);
+  rejects(sizes([{ ...SIZES[0], default: true }, SIZES[1]]), /Only one/);
+});
+
+test("the size is the user's choice while the plugin still offers it", () => {
+  const manifest = parse({ widget: { sizes: SIZES } });
+  assert.equal(sizeOf(manifest, 'small')!.width, 200);
+  assert.equal(sizeOf(manifest, 'gone')!.name, 'large');
+  assert.equal(sizeOf(manifest, undefined)!.name, 'large');
+  assert.equal(sizeOf(parse({ widget: {} }), 'small'), null);
+});
+
+test('size labels are translated', () => {
+  const manifest = parse({
+    widget: { sizes: SIZES },
+    locales: { fa: { sizes: { small: 'کوچک' } } },
+  });
+  const labels = localizeManifest(manifest, 'fa').widget!.sizes!.map(({ label }) => label);
+  assert.deepEqual(labels, ['کوچک', 'Large']);
+  rejects(
+    { widget: { sizes: SIZES }, locales: { fa: { sizes: { small: 'x'.repeat(31) } } } },
+    /locales/,
+  );
 });

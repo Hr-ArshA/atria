@@ -29,6 +29,8 @@ export interface InstalledPlugin {
   placement?: Placement;
   /** Set instead when the user put the widget somewhere else on the page. */
   position?: FreePosition;
+  /** The name of the size the user chose, among those the manifest offers. */
+  size?: string;
 }
 
 /** From 0 to 1, as shares of the space the widget leaves free. 1 is all the way right or down. */
@@ -69,6 +71,7 @@ export async function install(pkg: PluginPackage, source: PluginSource): Promise
         ...(icon && { icon }),
         ...(previous?.placement && { placement: previous.placement }),
         ...(previous?.position && { position: previous.position }),
+        ...(previous?.size && { size: previous.size }),
       };
       return previous
         ? current.map((plugin) => (plugin === previous ? next : plugin))
@@ -107,6 +110,9 @@ export const setPlacement = (id: string, placement: Placement) =>
 
 /** Moves the widget anywhere. Its fixed place stays stored for versions that only know those. */
 export const setPosition = (id: string, position: FreePosition) => patch(id, { position });
+
+/** Chooses one of the sizes that the widget offers. */
+export const setSize = (id: string, size: string) => patch(id, { size });
 
 /** Changes a plugin's place in the list, which is also the order of the widgets. */
 export const move = (id: string, index: number) =>

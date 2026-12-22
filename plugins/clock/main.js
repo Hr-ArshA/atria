@@ -2,10 +2,12 @@
 /** @import { AtriaPlugin, SettingValues } from '../../src/plugin-api/types.ts' */
 
 const STYLE = `
-  #root { text-align: center; }
+  #root { --time: 88px; --date: 19px; text-align: center; }
+  #root[data-size=small] { --time: 56px; --date: 16px; }
+  #root[data-size=large] { --time: 112px; --date: 22px; }
   time { display: block; }
-  .time { font-size: 88px; font-weight: 300; line-height: 1; font-variant-numeric: tabular-nums; }
-  .date { margin-top: 6px; font-size: 19px; }
+  .time { font-size: var(--time); font-weight: 300; line-height: 1; font-variant-numeric: tabular-nums; }
+  .date { margin-top: 6px; font-size: var(--date); }
 `;
 
 /**
@@ -31,6 +33,12 @@ export default {
     date.className = 'date';
     document.head.append(style);
     root.append(time, date);
+    // Atria before 0.4 has no sizes, and the clock keeps its one size there.
+    const resize = (/** @type {string | null | undefined} */ size) => {
+      if (size) root.dataset.size = size;
+    };
+    resize(atria.widget?.size);
+    atria.on('size', resize);
 
     /** Most looks find the text unchanged, and then the page is left alone. */
     const show = (/** @type {HTMLElement} */ element, /** @type {string} */ text) => {

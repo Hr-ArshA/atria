@@ -48,8 +48,13 @@ async function start(port: MessagePort, init: InitMessage): Promise<void> {
   }
 
   const pending = new Map<number, PromiseWithResolvers<unknown>>();
-  const listeners: Listeners = { settings: new Set(), theme: new Set(), storage: new Set() };
-  let { settings, theme } = init;
+  const listeners: Listeners = {
+    settings: new Set(),
+    theme: new Set(),
+    storage: new Set(),
+    size: new Set(),
+  };
+  let { settings, theme, size } = init;
   let nextId = 0;
   let plugin: AtriaPlugin | undefined;
 
@@ -83,6 +88,7 @@ async function start(port: MessagePort, init: InitMessage): Promise<void> {
       case 'event':
         if (data.name === 'settings') settings = data.data;
         if (data.name === 'theme') applyTheme((theme = data.data));
+        if (data.name === 'size') size = data.data;
         emit(data.name, data.data as never);
         break;
       case 'deactivate':
@@ -110,6 +116,11 @@ async function start(port: MessagePort, init: InitMessage): Promise<void> {
       },
     },
     settings: { get: () => settings },
+    widget: {
+      get size() {
+        return size;
+      },
+    },
     theme: { get: () => theme },
     storage: {
       get: (key) => call('storage.get', key),
