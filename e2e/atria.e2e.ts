@@ -1149,6 +1149,9 @@ test('the language can be changed and turns the interface around', async () => {
     throw new Error(`the page kept moving: ${last}`);
   };
   await page.locator(PLACES[2]!).waitFor();
+  // Quick Notes shows its frame before it has read the note and added the text box, so the frame is
+  // a few pixels tall at first.
+  await page.frameLocator('iframe[data-plugin=quick-notes]').locator('textarea').waitFor();
   const before = await settled();
 
   await page.getByRole('tab', { name: 'Appearance', exact: true }).click();
