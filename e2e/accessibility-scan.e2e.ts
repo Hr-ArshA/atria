@@ -108,8 +108,15 @@ before(async () => {
     await page.getByRole('switch', { name: `Turn on ${name}` }).waitFor();
   }
   // A list with something in it, done and not, so that all of it is scanned.
-  await page.evaluate(() =>
-    chrome.storage.local.set({
+  await page.evaluate(async () => {
+    const { plugins = [] } = (await chrome.storage.local.get('plugins')) as {
+      plugins?: Array<Record<string, unknown>>;
+    };
+    await chrome.storage.local.set({
+      // Give one widget a custom opacity so the reset button is scanned alongside the slider.
+      plugins: plugins.map((plugin) =>
+        plugin.id === 'quick-notes' ? { ...plugin, backgroundOpacity: 35 } : plugin,
+      ),
       // Two places under the clock, one of them on another day most of the time.
       'plugin-config:clock': { place1: 'Pacific/Auckland', place2: 'Europe/London' },
       'plugin-config:calendar': { holidays: true },
@@ -142,8 +149,8 @@ before(async () => {
           },
         },
       },
-    }),
-  );
+    });
+  });
 });
 
 after(async () => {
