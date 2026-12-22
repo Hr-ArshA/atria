@@ -112,7 +112,8 @@ test('the places stay after a reload, and read right to left in Persian', async 
   await clock()
     .locator('.place-time')
     .first()
-    .getByText(/^[۰-۹]{2}:[۰-۹]{2}$/)
+    // One digit for an hour before ten, as Persian writes it: ۰:۰۴ just after midnight.
+    .getByText(/^[۰-۹]{1,2}:[۰-۹]{2}$/)
     .waitFor();
   if (SCREENSHOTS) {
     await page.waitForTimeout(800);
