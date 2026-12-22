@@ -134,13 +134,22 @@ export function endedElsewhere(before, after, lengths, now) {
 
 const STYLE = `
   #root { padding: 12px 14px 14px; border-radius: var(--atria-radius); background: var(--atria-surface); }
-  .modes { display: flex; gap: 2px; padding: 2px; border-radius: var(--atria-radius); background: var(--atria-surface); }
+  .modes {
+    position: relative; isolation: isolate; display: flex; gap: 2px; padding: 2px;
+    border-radius: var(--atria-radius); background: var(--atria-surface);
+  }
+  /* The mark under the chosen mode, cut out of one layer so that it can slide to another. */
+  .modes::before {
+    content: ''; position: absolute; inset: 2px; z-index: -1; background: var(--atria-accent);
+    clip-path: inset(0 var(--mark-end, 100%) 0 var(--mark-start, 0) round var(--atria-radius-inner));
+  }
+  .modes[data-moving]::before { transition: clip-path var(--atria-duration) var(--atria-ease); }
   .modes button {
     flex: 1; padding: 5px 4px; border: 0; border-radius: var(--atria-radius-inner); background: none;
-    color: var(--atria-ink-soft); font-size: 13px;
+    color: var(--atria-ink-soft); font-size: 13px; transition: color var(--atria-duration) var(--atria-ease);
   }
   .modes button:hover { color: var(--atria-ink); }
-  .modes button[aria-pressed=true] { background: var(--atria-accent); color: var(--atria-on-accent); }
+  .modes button[aria-pressed=true] { color: var(--atria-on-accent); }
   .time {
     margin: 10px 0 8px; font-size: 52px; font-weight: 300; line-height: 1; text-align: center;
     font-variant-numeric: tabular-nums; unicode-bidi: isolate; direction: ltr;
@@ -244,6 +253,8 @@ export default {
       /** @type {HTMLElement} */ (root.querySelector(selector));
     const time = $('.time');
     const toggle = $('.toggle');
+    const modes = $('.modes');
+    let moving = 0;
 
     let state = asState(await atria.storage.get('timer'));
     const lengths = () => lengthsFrom(atria.settings.get());
@@ -256,6 +267,16 @@ export default {
       return `${two.format(Math.floor(seconds / 60))}:${two.format(seconds % 60)}`;
     };
 
+    /** The mark covers the chosen mode, measured inside the 2px padding of the group. */
+    function placeMark() {
+      const chosen = /** @type {HTMLElement} */ (root.querySelector(`[data-mode="${state.mode}"]`));
+      const end = modes.clientWidth - chosen.offsetLeft - chosen.offsetWidth - 2;
+      modes.style.setProperty('--mark-start', `${chosen.offsetLeft - 2}px`);
+      modes.style.setProperty('--mark-end', `${end}px`);
+    }
+    // The widget gets its width after it first draws, and the buttons change with the language.
+    new ResizeObserver(placeMark).observe(modes);
+
     function render() {
       const now = Date.now();
       const left = remaining(state, lengths(), now);
@@ -267,6 +288,7 @@ export default {
           String(button.getAttribute('data-mode') === state.mode),
         );
       }
+      placeMark();
       toggle.textContent =
         state.endsAt !== null ? texts.pause : state.left !== null ? texts.resume : texts.start;
       $('.sessions').textContent = texts.sessions(sessionsToday(state, now));
@@ -312,10 +334,18 @@ export default {
     });
     $('.reset').addEventListener('click', () => void save(reset(state)));
     for (const button of root.querySelectorAll('[data-mode]')) {
-      button.addEventListener(
-        'click',
-        () => void save(choose(state, /** @type {Mode} */ (button.getAttribute('data-mode')))),
-      );
+      button.addEventListener('click', () => {
+        const mode = /** @type {Mode} */ (button.getAttribute('data-mode'));
+        // Only a choice made here moves the mark and fades in the new time.
+        if (mode !== state.mode && moves()) {
+          const { duration, easing } = timing();
+          modes.dataset.moving = '';
+          clearTimeout(moving);
+          moving = window.setTimeout(() => delete modes.dataset.moving, duration * 2);
+          time.animate([{ opacity: 0 }, {}], { duration: duration * APPEAR, easing });
+        }
+        void save(choose(state, mode));
+      });
     }
 
     // Another tab started, paused or finished the timer.
@@ -338,3 +368,18 @@ export default {
     }, 250);
   },
 };
+
+/** How much longer appearing takes than a change of state. */
+const APPEAR = 1.5;
+
+/** Whether things may move: not when the system asks for reduced motion. */
+const moves = () => !matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/** The page's duration and curve for a change of state, which plugins get as variables. */
+function timing() {
+  const style = getComputedStyle(document.documentElement);
+  const value = style.getPropertyValue('--atria-duration').trim();
+  const duration = value.endsWith('ms') ? parseFloat(value) : parseFloat(value) * 1000;
+  const easing = style.getPropertyValue('--atria-ease').trim() || 'ease-out';
+  return { duration: Number.isFinite(duration) ? duration : 160, easing };
+}

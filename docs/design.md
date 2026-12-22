@@ -128,6 +128,25 @@ tile, uses the same tint, `rgb(20 14 50 / …)`, never black.
 The panel slides in with its own curve. Animate opacity, color and `transform`, not sizes. Atria turns
 off every transition and animation when the system asks for reduced motion, inside plugins too.
 
+The same few moves cover every widget, so they are used the same way everywhere:
+
+| Change                          | How it moves                                                                                                         | Time                | Example                    |
+| ------------------------------- | -------------------------------------------------------------------------------------------------------------------- | ------------------- | -------------------------- |
+| Something appears               | Fades in, from 6px above in a list                                                                                   | `--duration-appear` | A new task                 |
+| Something goes                  | Fades out, out of the way of what follows                                                                            | `--duration`        | A removed task             |
+| Things change place in a list   | Each slides from where it was to where it is                                                                         | `--duration`        | A task that is done        |
+| Another view of the same thing  | The new one fades in and slides 8px from the side it lies on: later from the end of the line, earlier from its start | `--duration-appear` | The next month in Calendar |
+| A choice moves within a group   | The mark slides from the old choice to the new one                                                                   | `--duration`        | The modes of Focus         |
+| A value that changes on request | Fades into the new value                                                                                             | `--duration-appear` | The time in Focus          |
+
+- **Only what the user does moves.** A change that comes by itself, such as the end of an interval,
+  the next day or another tab, shows at once.
+- **Sides follow the language.** In Persian the end of the line is on the left, so a later month
+  comes from the left.
+- **Nothing waits for a move.** It plays once, and everything can be used while it plays.
+- **In a plugin**, `--duration-appear` is one and a half times `--atria-duration`. With JavaScript,
+  check `matchMedia('(prefers-reduced-motion: reduce)')` first, since that stops CSS motion only.
+
 ## Direction and languages
 
 - Use logical properties: `margin-inline-start`, `inset-inline`, `padding-block`. `left` and `right`
@@ -153,7 +172,7 @@ An included plugin follows everything above. In its own frame:
 - Take every color from the `--atria-*` variables, and check the widget on a light and on a dark
   background.
 - Use the font, sizes and weights above. The frame already sets the font and 15px.
-- Use `--atria-duration` and `--atria-ease` for transitions.
+- Use `--atria-duration` and `--atria-ease` for transitions, and the moves under Motion.
 - Keep the width given in the manifest. The widget grows downwards with its content.
 
 ## Changing the design
@@ -168,4 +187,5 @@ A change to a token changes all of Atria, so propose it in a
 - [ ] It works in light and dark, on the open sky, a light color and a dark photo.
 - [ ] It works in English and Persian, and nothing is cut off.
 - [ ] Every text has 4.5:1 contrast, and it can be used with the keyboard.
-- [ ] Motion follows the table above and stops with reduced motion.
+- [ ] Motion uses the moves and times under Motion, only follows what the user does, and stops with
+      reduced motion.

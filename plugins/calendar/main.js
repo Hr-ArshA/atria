@@ -325,6 +325,8 @@ export default {
     let cursor = null;
     let timer = 0;
     let rendered = '';
+    /** The first day of the month shown, to know which way a change of month goes. */
+    let shown = 0;
     const render = () => {
       const settings = atria.settings.get();
       const iran = settings.holidays === true;
@@ -333,6 +335,7 @@ export default {
       const now = new Date();
       rendered = now.toDateString();
       const month = monthOf(cursor ?? now, calendar);
+      shown = month.first.getTime();
       const offset = (month.first.getDay() - start + 7) % 7;
       title.textContent = month.first.toLocaleDateString(language, {
         calendar,
@@ -359,8 +362,8 @@ export default {
       const holidayLine = document.createElement('p');
       holidayLine.textContent = todayHolidays.join(persian ? '، ' : ', ');
       footer.replaceChildren(todayLine, ...(todayHolidays.length ? [holidayLine] : []));
-      previous.onclick = () => browse(shift(month.first, -1));
-      next.onclick = () => browse(month.next);
+      previous.onclick = () => browse(shift(month.first, -1), true);
+      next.onclick = () => browse(month.next, true);
 
       // Replace the grid only. Keyboard focus stays on the button that turned the page.
       table.replaceChildren();
@@ -411,11 +414,24 @@ export default {
       const midnight = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
       timer = window.setTimeout(render, midnight.getTime() - now.getTime());
     };
-    const browse = (/** @type {Date | null} */ date) => {
+    /**
+     * Shows another month. One the user asked for comes in from the side it lies on: a later month
+     * from the end of the line, an earlier one from its start.
+     * @param {Date | null} date
+     */
+    const browse = (date, byUser = false) => {
+      const before = shown;
       cursor = date;
       render();
+      if (!byUser || shown === before || !moves()) return;
+      const { duration, easing } = timing();
+      const toward = (shown > before ? 1 : -1) * (document.documentElement.dir === 'rtl' ? -1 : 1);
+      const from = { opacity: 0, transform: `translateX(${toward * SLIDE}px)` };
+      for (const part of [titles, table.tBodies[0]]) {
+        part?.animate([from, {}], { duration: duration * APPEAR, easing });
+      }
     };
-    today.onclick = () => browse(null);
+    today.onclick = () => browse(null, true);
     atria.on('settings', () => browse(null));
     const onVisible = () => {
       if (document.visibilityState === 'visible' && rendered !== new Date().toDateString())
@@ -432,3 +448,19 @@ export default {
     stop();
   },
 };
+
+/** How far a new month slides in, in pixels, and how much longer appearing takes than a change. */
+const SLIDE = 8;
+const APPEAR = 1.5;
+
+/** Whether things may move: not when the system asks for reduced motion. */
+const moves = () => !matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/** The page's duration and curve for a change of state, which plugins get as variables. */
+function timing() {
+  const style = getComputedStyle(document.documentElement);
+  const value = style.getPropertyValue('--atria-duration').trim();
+  const duration = value.endsWith('ms') ? parseFloat(value) : parseFloat(value) * 1000;
+  const easing = style.getPropertyValue('--atria-ease').trim() || 'ease-out';
+  return { duration: Number.isFinite(duration) ? duration : 160, easing };
+}
