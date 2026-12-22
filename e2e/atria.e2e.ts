@@ -887,7 +887,7 @@ test('widgets are reordered by dragging and with the keyboard', async () => {
   );
   assert.deepEqual(await names(), ['Quick Notes', 'Clock', 'Bookmarks']);
   await page.waitForFunction(
-    () => document.querySelector<HTMLElement>('[data-plugin=clock]')!.style.order === '1',
+    () => document.querySelector<HTMLElement>('[data-widget=clock]')!.style.order === '1',
   );
   assert.ok((await top('quick-notes')) < (await top('clock')));
 

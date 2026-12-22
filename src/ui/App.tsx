@@ -1,23 +1,50 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { markFirstRun } from '../core/first-run.ts';
 import { setLanguage, t } from '../core/i18n.ts';
-import { Arrange } from './Arrange.tsx';
+import { Arrange, ONE_COLUMN } from './Arrange.tsx';
 import { Background } from './Background.tsx';
 import { usePaint, usePlugins, useSettings } from './hooks.ts';
 import { SearchBar } from './SearchBar.tsx';
 import { SettingsPanel, type Tab } from './settings/SettingsPanel.tsx';
 import { SettingsIcon } from './icons.tsx';
 import { Welcome } from './Welcome.tsx';
+import { WidgetMenu } from './WidgetMenu.tsx';
+
+interface OpenMenu {
+  id: string;
+  button: HTMLElement;
+}
 
 export function App() {
   const [settings, changeSettings] = useSettings();
   // Before anything below renders, so that all of it is in one language.
   if (settings) setLanguage(settings.language);
-  const { installed, status, repaint } = usePlugins(settings?.language);
+  const [menu, setMenu] = useState<OpenMenu | null>(null);
+  // The same button again closes the menu.
+  const toggleMenu = useCallback(
+    (id: string, button: HTMLElement) =>
+      setMenu((current) => (current?.id === id ? null : { id, button })),
+    [],
+  );
+  const { installed, status, repaint } = usePlugins(settings?.language, toggleMenu);
   const [panelOpen, setPanelOpen] = useState<Tab | false>(false);
   const [arranging, setArranging] = useState(false);
+  /** The plugin whose widget menu led to the settings or to arranging. */
+  const [fromWidget, setFromWidget] = useState<string | undefined>();
   const searchInput = useRef<HTMLInputElement>(null);
   const hadPanelOpen = useRef(false);
+  const wasArranging = useRef(false);
+  const menuPlugin = menu && installed.find(({ id }) => id === menu.id);
+  useEffect(() => {
+    if (menu && !menuPlugin) setMenu(null);
+  }, [menu, menuPlugin]);
+  /** Back to the widget's menu button, which may belong to a newer frame by now. */
+  const focusWidget = (id: string | undefined) => {
+    const button = id && document.querySelector<HTMLElement>(`[data-widget-menu="${id}"]`);
+    if (!button) return false;
+    button.focus();
+    return true;
+  };
   usePaint(settings, repaint);
   useTypeToSearch(searchInput);
   const welcome = settings?.welcome === true;
@@ -48,8 +75,20 @@ export function App() {
     }
     if (!hadPanelOpen.current) return;
     hadPanelOpen.current = false;
-    searchInput.current?.focus();
+    if (!focusWidget(fromWidget)) searchInput.current?.focus();
+    setFromWidget(undefined);
   }, [panelOpen]);
+
+  useLayoutEffect(() => {
+    if (arranging) {
+      wasArranging.current = true;
+      return;
+    }
+    if (!wasArranging.current) return;
+    wasArranging.current = false;
+    focusWidget(fromWidget);
+    setFromWidget(undefined);
+  }, [arranging]);
 
   return (
     <>
@@ -79,7 +118,10 @@ export function App() {
         data-quiet={settings?.interface.quietSettingsButton}
         aria-label={t('settings')}
         title={t('settings')}
-        onClick={() => setPanelOpen('appearance')}
+        onClick={() => {
+          setFromWidget(undefined);
+          setPanelOpen('appearance');
+        }}
       >
         <SettingsIcon />
       </button>
@@ -95,9 +137,34 @@ export function App() {
           }}
           onClose={() => setPanelOpen(false)}
           tab={panelOpen}
+          plugin={fromWidget}
         />
       )}
-      {arranging && <Arrange plugins={installed} onClose={() => setArranging(false)} />}
+      {arranging && (
+        <Arrange plugins={installed} selected={fromWidget} onClose={() => setArranging(false)} />
+      )}
+      {menu && menuPlugin && (
+        <WidgetMenu
+          key={menu.id}
+          plugin={menuPlugin}
+          button={menu.button}
+          onOptions={() => {
+            setMenu(null);
+            setFromWidget(menu.id);
+            setPanelOpen('plugins');
+          }}
+          onMove={
+            matchMedia(ONE_COLUMN).matches
+              ? null
+              : () => {
+                  setMenu(null);
+                  setFromWidget(menu.id);
+                  setArranging(true);
+                }
+          }
+          onClose={() => setMenu(null)}
+        />
+      )}
     </>
   );
 }

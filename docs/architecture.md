@@ -103,6 +103,11 @@ Plugins are treated as hostile. The layers are:
 `e2e/fixtures/hostile` tries eleven ways out plus navigating its frame, and the browser test requires
 all of them to fail and no request to arrive.
 
+Each frame sits in a `.widget` element of the page with the widget's menu button, so a plugin can
+neither see the menu nor press it. The page cannot see the pointer over a sandboxed frame or always
+the focus in it, so `sandbox.ts` reports both before the plugin's code runs, from trusted events only.
+At worst a plugin could keep its own menu button from showing; it can still be reached with Tab.
+
 ## Known limitations
 
 - **Plugins are not reviewed or signed.** The sandbox limits what a plugin can reach, not whether it is

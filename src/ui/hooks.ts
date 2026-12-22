@@ -175,8 +175,11 @@ export interface Plugins {
 /** Keeps running plugins in step with storage. The slots must exist before this mounts. */
 export function usePlugins(
   language: LanguageSetting | undefined,
+  onMenu: (id: string, button: HTMLElement) => void,
 ): Plugins & { repaint: () => void } {
   const [installed, setInstalled] = useState<InstalledPlugin[]>([]);
+  const menu = useRef(onMenu);
+  menu.current = onMenu;
   const [status, setStatus] = useState<Record<string, PluginStatus>>({});
   const runtime = useRef<PluginRuntime>(null);
 
@@ -189,6 +192,7 @@ export function usePlugins(
       theme: readPluginTheme,
       onStatus: (id, next) =>
         setStatus(({ [id]: _previous, ...rest }) => (next ? { ...rest, [id]: next } : rest)),
+      onMenu: (id, button) => menu.current(id, button),
     });
     runtime.current = current;
     const refresh = async () => {

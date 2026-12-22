@@ -26,6 +26,27 @@ async function start(port: MessagePort, init: InitMessage): Promise<void> {
   const fail = (error: unknown) =>
     send({ type: 'error', message: error instanceof Error ? error.message : String(error) });
 
+  // The page sees neither the pointer over this frame nor the focus in it, and shows the widget's
+  // menu button by them. Registered before the plugin runs, and only for events a plugin cannot
+  // fake. The page itself notices the pointer leaving, when it is over the page again.
+  // Once per element the pointer moves onto, which is rare enough to send each time. With the
+  // time, because the page may have seen the pointer leave before this arrives.
+  window.addEventListener(
+    'pointerover',
+    (event) => {
+      if (event.isTrusted) send({ type: 'pointer', at: performance.timeOrigin + event.timeStamp });
+    },
+    true,
+  );
+  for (const [name, inside] of [
+    ['focus', true],
+    ['blur', false],
+  ] as const) {
+    window.addEventListener(name, (event) => {
+      if (event.isTrusted && event.target === window) send({ type: 'focus', inside });
+    });
+  }
+
   const pending = new Map<number, PromiseWithResolvers<unknown>>();
   const listeners: Listeners = { settings: new Set(), theme: new Set(), storage: new Set() };
   let { settings, theme } = init;

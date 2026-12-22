@@ -28,9 +28,11 @@ interface Props {
   status: Record<string, PluginStatus>;
   onArrange: () => void;
   onRestoreFocus: () => void;
+  /** The plugin whose options to open. */
+  opened?: string | undefined;
 }
 
-export function PluginsTab({ plugins, status, onArrange, onRestoreFocus }: Props) {
+export function PluginsTab({ plugins, status, onArrange, onRestoreFocus, opened }: Props) {
   const bundled = useBundledPlugins();
   const [candidate, setCandidate] = useState<Candidate | null>(null);
   const [error, setError] = useState('');
@@ -91,6 +93,7 @@ export function PluginsTab({ plugins, status, onArrange, onRestoreFocus }: Props
             <PluginList
               plugins={plugins}
               status={status}
+              opened={opened}
               onReview={({ source }, pkg) => setCandidate({ pkg, source })}
             />
           </>

@@ -47,10 +47,21 @@ interface Props {
   handle: ComponentChildren;
   style: CSSProperties | undefined;
   dragged: boolean;
+  /** Opens the options when it appears, as when they were asked for from the widget. */
+  opened?: boolean;
 }
 
-export function PluginItem({ plugin, status, onReview, handle, style, dragged }: Props) {
+export function PluginItem({ plugin, status, onReview, handle, style, dragged, opened }: Props) {
   const { id, icon, enabled } = plugin;
+  const options = useRef<HTMLDetailsElement>(null);
+  // After the panel put the focus on its first tab.
+  useEffect(() => {
+    const details = options.current;
+    if (!opened || !details) return;
+    details.open = true;
+    details.scrollIntoView({ block: 'nearest' });
+    details.querySelector('summary')?.focus();
+  }, []);
   const manifest = localizeManifest(plugin.manifest);
   const { name } = manifest;
   return (
@@ -86,7 +97,7 @@ export function PluginItem({ plugin, status, onReview, handle, style, dragged }:
           </button>
         </div>
       )}
-      <details class="disclosure">
+      <details ref={options} class="disclosure">
         <summary aria-label={t('plugin.optionsNamed', { name })}>{t('plugin.options')}</summary>
         {manifest.widget && (
           <Select

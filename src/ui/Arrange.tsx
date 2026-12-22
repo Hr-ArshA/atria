@@ -16,6 +16,8 @@ import {
 
 interface Props {
   plugins: InstalledPlugin[];
+  /** The widget to select first, when arranging started from its menu. */
+  selected?: string;
   onClose: () => void;
 }
 
@@ -31,13 +33,22 @@ const DIRECTIONS: Record<string, [x: number, y: number]> = {
 };
 
 /** Lets the user put every widget anywhere. Covers the page, because frames swallow the pointer. */
-export function Arrange({ plugins, onClose }: Props) {
+export function Arrange({ plugins, selected, onClose }: Props) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [boxes, setBoxes] = useState<Record<string, Rect>>({});
   const [guides, setGuides] = useState<Guides>({});
   /** Where the user moved widgets to. Storage and restarting plugins follow a moment later. */
   const moved = useRef(new Map<string, Rect>());
   const unsaved = useRef(new Map<string, number>());
+  const selectedFirst = useRef(selected);
+
+  // Its box appears once the widget was measured.
+  useEffect(() => {
+    const id = selectedFirst.current;
+    if (!id || !boxes[id]) return;
+    selectedFirst.current = undefined;
+    dialog.current?.querySelector<HTMLElement>(`[data-box="${id}"]`)?.focus();
+  }, [boxes]);
 
   useLayoutEffect(() => {
     dialog.current?.showModal();
@@ -152,6 +163,7 @@ export function Arrange({ plugins, onClose }: Props) {
             key={id}
             type="button"
             class="arrange-box"
+            data-box={id}
             style={{
               left: `${box.left}px`,
               top: `${box.top}px`,
@@ -183,14 +195,14 @@ export function Arrange({ plugins, onClose }: Props) {
 
 const ENDS = ['pointerup', 'pointercancel', 'lostpointercapture'] as const;
 
-const frameOf = (id: string) =>
-  document.querySelector<HTMLElement>(`.plugin-frame.is-visible[data-plugin="${id}"]`);
+const widgetOf = (id: string) =>
+  document.querySelector<HTMLElement>(`.widget.is-visible[data-widget="${id}"]`);
 
 /** The current size, because a widget can grow at any time. While it starts it has none. */
 function sizeOf(id: string, { width, height }: Size): Size {
-  const frame = frameOf(id);
-  return frame?.offsetHeight
-    ? { width: frame.offsetWidth, height: frame.offsetHeight }
+  const widget = widgetOf(id);
+  return widget?.offsetHeight
+    ? { width: widget.offsetWidth, height: widget.offsetHeight }
     : { width, height };
 }
 
@@ -200,15 +212,15 @@ function sizeOf(id: string, { width, height }: Size): Size {
  */
 function measure(moved: Map<string, Rect>): Record<string, Rect> {
   const boxes: Record<string, Rect> = {};
-  for (const frame of document.querySelectorAll<HTMLElement>('.plugin-frame.is-visible')) {
-    const id = frame.dataset.plugin!;
-    const { left, top, width, height } = frame.getBoundingClientRect();
+  for (const widget of document.querySelectorAll<HTMLElement>('.widget.is-visible')) {
+    const id = widget.dataset.widget!;
+    const { left, top, width, height } = widget.getBoundingClientRect();
     const target = moved.get(id);
     if (target) {
-      const [x = 0, y = 0] = frame.style.translate.split(' ').map(parseFloat);
+      const [x = 0, y = 0] = widget.style.translate.split(' ').map(parseFloat);
       const [byX, byY] = [target.left - left, target.top - top];
       if (Math.abs(byX) > 0.1 || Math.abs(byY) > 0.1) {
-        frame.style.translate = `${(x || 0) + byX}px ${(y || 0) + byY}px`;
+        widget.style.translate = `${(x || 0) + byX}px ${(y || 0) + byY}px`;
       }
     }
     boxes[id] = { left: target?.left ?? left, top: target?.top ?? top, width, height };

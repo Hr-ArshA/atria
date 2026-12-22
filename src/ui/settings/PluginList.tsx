@@ -12,6 +12,8 @@ interface Props {
   plugins: InstalledPlugin[];
   status: Record<string, PluginStatus>;
   onReview: (plugin: InstalledPlugin, pkg: PluginPackage) => void;
+  /** The plugin whose options to open. */
+  opened?: string | undefined;
 }
 
 interface Drag {
@@ -22,7 +24,7 @@ interface Drag {
 }
 
 /** The installed plugins, in the order their widgets have on the page. */
-export function PluginList({ plugins, status, onReview }: Props) {
+export function PluginList({ plugins, status, onReview, opened }: Props) {
   /** The order the user just chose, until storage has caught up with it. */
   const [chosen, setChosen] = useState<string[] | null>(null);
   const pendingMoves = useRef(0);
@@ -130,6 +132,7 @@ export function PluginList({ plugins, status, onReview }: Props) {
             onReview={(pkg) => onReview(plugin, pkg)}
             style={styleOf(index)}
             dragged={drag?.from === index}
+            opened={plugin.id === opened}
             handle={
               canMove && (
                 <button

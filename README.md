@@ -20,6 +20,7 @@ its sky changes with the time of day.
   calendar shows the Gregorian or the Persian calendar. You can add your own from a folder. A new
   install opens with a short welcome that adds the clock in one click, or nothing.
 - **Your layout.** Put widgets in six places and in any order, or drag them anywhere on the page.
+  Each widget's own menu opens its options, moves it or removes it.
 - **Backup.** Save your settings, background image, plugins and their data to one file, and restore it
   in any browser that runs Atria.
 - **Your language.** English and Persian so far, with right-to-left layout. You can

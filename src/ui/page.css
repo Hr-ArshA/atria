@@ -172,29 +172,58 @@ label {
   inset: 0;
   pointer-events: none;
 }
-.slot-free .plugin-frame {
+.slot-free .widget {
   pointer-events: auto;
 }
 
 /* Hidden until the plugin shows a widget, but kept rendered so it can measure itself. */
-.plugin-frame {
-  display: block;
+.widget {
   max-width: 100%;
-  height: 0;
-  border: 0;
-  background: transparent;
   position: absolute;
   visibility: hidden;
 }
-.plugin-frame.is-visible {
-  position: static;
+.widget.is-visible {
+  position: relative;
   visibility: visible;
   /* Plugins start after the page, so their widgets fade in instead of popping up. */
   animation: appear var(--duration-appear) var(--ease);
 }
-
-.slot-free .plugin-frame.is-visible {
+.slot-free .widget.is-visible {
   position: absolute;
+}
+.plugin-frame {
+  display: block;
+  width: 100%;
+  height: 0;
+  border: 0;
+  background: transparent;
+}
+
+/* The widget's menu, on its corner. Out of the way until the pointer or the focus is there. */
+.widget-menu-button {
+  position: absolute;
+  z-index: 1;
+  top: -12px;
+  right: -12px;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--surface);
+  color: var(--ink-soft);
+  box-shadow: var(--shadow-float);
+  opacity: 0;
+  transition: opacity var(--duration) var(--ease);
+}
+.widget-menu-button:hover {
+  color: var(--ink);
+}
+.widget:is(:hover, :focus-within, .is-pointed, .has-focus) > .widget-menu-button,
+.widget-menu-button[aria-expanded='true'] {
+  opacity: 1;
 }
 
 /* Search. Above the widgets, so that it always works. */
@@ -317,8 +346,15 @@ label {
     position: static;
     align-items: center;
   }
-  .slot-free .plugin-frame.is-visible {
-    position: static;
+  .slot-free .widget.is-visible {
+    position: relative;
+    /* Where free-layout.ts put it applies to the wide page only. */
+    left: auto !important;
+    top: auto !important;
+  }
+  /* A widget can be as wide as the window here, so the button stays within its width. */
+  .widget-menu-button {
+    right: 0;
   }
   .slot:has(.is-visible) {
     padding-block: 12px;
@@ -393,4 +429,40 @@ label {
 .plugin-failed .button {
   background: var(--surface);
   color: var(--ink);
+}
+/* A widget's menu. WidgetMenu.tsx puts it beside the button that opened it. */
+.widget-menu {
+  inset: auto;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 2px;
+  min-width: 168px;
+  padding: 8px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: var(--shadow-float);
+  font-size: 15px;
+}
+.widget-menu strong {
+  padding: 4px 10px 6px;
+  color: var(--ink-soft);
+  font-weight: 500;
+}
+.widget-menu-item {
+  height: 36px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: var(--radius-inner);
+  background: none;
+  text-align: start;
+}
+.widget-menu-item:hover {
+  background: var(--surface-sunk);
+}
+.widget-menu .button-danger {
+  margin-block: 4px 2px;
 }

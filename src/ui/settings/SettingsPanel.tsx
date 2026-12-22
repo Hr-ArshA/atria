@@ -77,6 +77,8 @@ interface Props {
   onClose: () => void;
   /** The section to open with. */
   tab?: Tab;
+  /** A plugin whose options to open in the plugins section. */
+  plugin?: string | undefined;
 }
 
 /** A modal dialog without a backdrop, so every change is visible on the page behind it. */
@@ -121,6 +123,7 @@ export function SettingsPanel(props: Props) {
               status={pluginStatus}
               onArrange={onArrange}
               onRestoreFocus={restoreFocus}
+              opened={props.plugin}
             />
           )}
           {tab === 'backup' && <BackupTab onRestoreFocus={restoreFocus} />}

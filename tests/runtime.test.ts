@@ -47,6 +47,7 @@ test('a failed sync does not prevent later syncs', async () => {
     },
     place: () => {},
     theme: () => THEME,
+    onMenu: () => {},
     onStatus: (id, status) => {
       calls.push([id, status]);
       if (fail) {
@@ -76,6 +77,7 @@ test('uninstalling a plugin clears its status', async () => {
     },
     place: () => {},
     theme: () => THEME,
+    onMenu: () => {},
     onStatus: (id, status) => calls.push([id, status]),
   });
 

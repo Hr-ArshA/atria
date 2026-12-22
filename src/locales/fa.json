@@ -132,6 +132,9 @@
   "failure.codeMissing": "کد افزونه پیدا نشد. دوباره اضافه‌اش کنید.",
   "failure.widgetStopped": "{name} متوقف شد",
   "failure.retry": "دوباره امتحان کنید",
+  "widget.menu": "مدیریت {name}",
+  "widget.move": "جابه‌جایی",
+  "widget.remove": "حذف",
   "failure.timeout": "افزونه به‌موقع شروع نشد.",
   "failure.leftFrame": "افزونه خواست از قاب خود خارج شود و متوقف شد.",
 

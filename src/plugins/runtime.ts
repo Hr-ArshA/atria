@@ -19,6 +19,8 @@ interface Running {
   /** Changes whenever the frame has to be rebuilt. */
   signature: string;
   frame: HTMLIFrameElement;
+  /** Holds the frame and its menu button, and takes the widget's place on the page. */
+  widget: HTMLElement;
   port: MessagePort;
   stop(): Promise<void>;
 }
@@ -29,6 +31,8 @@ interface Options {
   place(frame: HTMLElement, position: FreePosition): void;
   theme(): PluginTheme;
   onStatus(id: string, status: PluginStatus | null): void;
+  /** The user pressed the menu button of a widget. */
+  onMenu(id: string, button: HTMLElement): void;
 }
 
 export const placementOf = (plugin: InstalledPlugin): Placement | 'free' =>
@@ -179,14 +183,16 @@ export class PluginRuntime {
       ]);
       const current = this.#running.get(id);
       if (current?.signature === signature) {
-        current.frame.style.order = String(order);
-        if (installed.position) this.#options.place(current.frame, installed.position);
+        current.widget.style.order = String(order);
+        if (installed.position) this.#options.place(current.widget, installed.position);
         return;
       }
+      // A widget that starts again elsewhere keeps the focus on its menu button.
+      const focused = current?.widget.querySelector('button') === document.activeElement;
       await this.#stop(id);
       this.#clearFailure(id);
       if (!plugin.approved) return this.#report(id, { state: 'needs-approval' });
-      await this.#start(installed, plugin, signature, order);
+      await this.#start(installed, plugin, signature, order, focused);
     } catch (error) {
       await this.#stop(id);
       this.#report(id, { state: 'failed', message: messageOf(error) });
@@ -205,30 +211,49 @@ export class PluginRuntime {
     plugin: LoadedPlugin,
     signature: string,
     order: number,
+    focused = false,
   ): Promise<void> {
     const { id } = installed;
     const { manifest, granted } = plugin;
     const settings = resolveConfig(manifest.settings, await read(KEYS.pluginConfig(id)));
     const theme = this.#options.theme();
     const { port1: port, port2: remote } = new MessageChannel();
+    followPointer();
 
     const frame = document.createElement('iframe');
     // The manifest already sandboxes this page. The attribute keeps that true on its own.
     frame.setAttribute('sandbox', 'allow-scripts allow-forms');
     frame.className = 'plugin-frame';
+    const { name } = localizeManifest(manifest);
     // Not `title`, which would show a tooltip over the whole widget.
-    frame.ariaLabel = localizeManifest(manifest).name;
+    frame.ariaLabel = name;
     frame.dataset.plugin = id;
-    frame.style.width = `${manifest.widget?.width ?? WIDGET_WIDTH.default}px`;
-    frame.style.order = String(order);
     frame.style.colorScheme = theme.scheme;
     frame.src = 'sandbox.html';
+
+    // Outside the frame, so the plugin can neither see the button nor press it.
+    const menu = document.createElement('button');
+    menu.type = 'button';
+    menu.className = 'widget-menu-button';
+    menu.dataset.widgetMenu = id;
+    menu.ariaLabel = t('widget.menu', { name });
+    menu.title = t('widget.menu', { name });
+    menu.ariaHasPopup = 'true';
+    menu.ariaExpanded = 'false';
+    menu.innerHTML = MENU_ICON;
+    menu.addEventListener('click', () => this.#options.onMenu(id, menu));
+    const widget = document.createElement('div');
+    widget.className = 'widget';
+    widget.dataset.widget = id;
+    widget.style.width = `${manifest.widget?.width ?? WIDGET_WIDTH.default}px`;
+    widget.style.order = String(order);
+    widget.append(menu, frame);
 
     let stopped: (() => void) | undefined;
     const dispose = () => {
       clearTimeout(timer);
       port.close();
-      frame.remove();
+      widget.remove();
       stopped?.();
     };
     const fail = (message: string) => {
@@ -271,6 +296,14 @@ export class PluginRuntime {
           break;
         case 'widget':
           frame.classList.add('is-visible');
+          widget.classList.add('is-visible');
+          if (focused && document.activeElement === document.body) menu.focus();
+          break;
+        case 'pointer':
+          if (Number(data.at) > pointerOnPage) widget.classList.add('is-pointed');
+          break;
+        case 'focus':
+          widget.classList.toggle('has-focus', data.inside === true);
           break;
         case 'resize': {
           const height = Number(data.height);
@@ -290,6 +323,7 @@ export class PluginRuntime {
       plugin,
       signature,
       frame,
+      widget,
       port,
       stop: async () => {
         send(port, { type: 'deactivate' });
@@ -300,10 +334,38 @@ export class PluginRuntime {
         dispose();
       },
     });
-    this.#options.slot(placementOf(installed)).append(frame);
-    if (installed.position) this.#options.place(frame, installed.position);
+    this.#options.slot(placementOf(installed)).append(widget);
+    if (installed.position) this.#options.place(widget, installed.position);
   }
 }
+
+/** When the pointer was last over the page itself, as a time that frames can compare with. */
+let pointerOnPage = 0;
+
+/**
+ * Frames report the pointer coming in. Any pointer move on the page means it left them again,
+ * unless it is over a widget's own menu button.
+ */
+let following = false;
+function followPointer(): void {
+  if (following) return;
+  following = true;
+  // Not `pointerover`: back from a frame, the pointer can be over the element it left.
+  document.addEventListener('pointermove', ({ target, timeStamp }) => {
+    pointerOnPage = performance.timeOrigin + timeStamp;
+    for (const widget of document.querySelectorAll('.widget.is-pointed')) {
+      if (!(target instanceof Node && widget.contains(target))) {
+        widget.classList.remove('is-pointed');
+      }
+    }
+  });
+}
+
+/** Three dots, drawn like the icons in icons.tsx. Fixed markup, nothing from the plugin. */
+const MENU_ICON =
+  '<svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">' +
+  '<circle cx="4.5" cy="10" r="1.5"/><circle cx="10" cy="10" r="1.5"/>' +
+  '<circle cx="15.5" cy="10" r="1.5"/></svg>';
 
 const send = (port: MessagePort, message: HostMessage) => port.postMessage(message);
 

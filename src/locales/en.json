@@ -132,6 +132,9 @@
   "failure.codeMissing": "The plugin code is missing. Add it again.",
   "failure.widgetStopped": "{name} stopped",
   "failure.retry": "Try again",
+  "widget.menu": "Manage {name}",
+  "widget.move": "Move",
+  "widget.remove": "Remove",
   "failure.timeout": "The plugin did not start in time.",
   "failure.leftFrame": "The plugin tried to leave its frame and was stopped.",
 
