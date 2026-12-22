@@ -44,6 +44,8 @@ export class PluginRuntime {
   readonly #options: Options;
   readonly #running = new Map<string, Running>();
   readonly #statuses = new Set<string>();
+  /** Notices standing in for widgets that failed, until the plugin starts again or goes. */
+  readonly #notices = new Map<string, HTMLElement>();
   #queue: Promise<void> = Promise.resolve();
   /** The list and the language of the latest sync. */
   #plugins: InstalledPlugin[] = [];
@@ -103,9 +105,57 @@ export class PluginRuntime {
     }
   }
 
+  /** Starts a failed plugin again. Plugins that are running stay as they are. */
+  retry(): Promise<void> {
+    return this.sync(this.#plugins);
+  }
+
+  /**
+   * Keeps a widget's place when its plugin fails, with the reason and a way to try again, so the
+   * widget does not just vanish. Plugins that show nothing are reported in Settings only.
+   */
+  #showFailure(
+    installed: InstalledPlugin,
+    order: number,
+    message: string,
+    hadWidget: boolean,
+  ): void {
+    this.#clearFailure(installed.id);
+    if (!installed.manifest.widget && !hadWidget) return;
+    const { name } = localizeManifest(installed.manifest);
+    const notice = document.createElement('div');
+    notice.className = 'plugin-failed';
+    notice.dataset.failedPlugin = installed.id;
+    notice.setAttribute('role', 'status');
+    // The slots keep left and right as placed, but the text reads in the user's language.
+    notice.dir = locale().direction;
+    notice.style.width = `${installed.manifest.widget?.width ?? WIDGET_WIDTH.default}px`;
+    notice.style.order = String(order);
+    const title = document.createElement('strong');
+    title.textContent = t('failure.widgetStopped', { name });
+    const reason = document.createElement('p');
+    // Text from the plugin, so never markup.
+    reason.textContent = message.slice(0, 300);
+    const retry = document.createElement('button');
+    retry.type = 'button';
+    retry.className = 'button';
+    retry.textContent = t('failure.retry');
+    retry.addEventListener('click', () => void this.retry());
+    notice.append(title, reason, retry);
+    this.#notices.set(installed.id, notice);
+    this.#options.slot(placementOf(installed)).append(notice);
+    if (installed.position) this.#options.place(notice, installed.position);
+  }
+
+  #clearFailure(id: string): void {
+    this.#notices.get(id)?.remove();
+    this.#notices.delete(id);
+  }
+
   async #sync(plugins: InstalledPlugin[]): Promise<void> {
     const enabled = plugins.filter((plugin) => plugin.enabled);
     const wanted = new Set(enabled.map((plugin) => plugin.id));
+    for (const id of [...this.#notices.keys()]) if (!wanted.has(id)) this.#clearFailure(id);
     await Promise.all(
       [...this.#running.keys()].filter((id) => !wanted.has(id)).map((id) => this.#stop(id)),
     );
@@ -134,11 +184,13 @@ export class PluginRuntime {
         return;
       }
       await this.#stop(id);
+      this.#clearFailure(id);
       if (!plugin.approved) return this.#report(id, { state: 'needs-approval' });
       await this.#start(installed, plugin, signature, order);
     } catch (error) {
       await this.#stop(id);
       this.#report(id, { state: 'failed', message: messageOf(error) });
+      this.#showFailure(installed, order, messageOf(error), false);
     }
   }
 
@@ -180,9 +232,13 @@ export class PluginRuntime {
       stopped?.();
     };
     const fail = (message: string) => {
-      if (this.#running.get(id)?.port === port) this.#running.delete(id);
+      const current = this.#running.get(id)?.port === port;
+      if (current) this.#running.delete(id);
+      const hadWidget = frame.classList.contains('is-visible');
       dispose();
       this.#report(id, { state: 'failed', message });
+      // A frame that was already replaced belongs to an older start; its failure is history.
+      if (current) this.#showFailure(installed, order, message, hadWidget);
     };
     const timer = setTimeout(() => fail(t('failure.timeout')), START_TIMEOUT);
 

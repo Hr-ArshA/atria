@@ -1,0 +1,8 @@
+{
+  "id": "fails-once",
+  "name": "Fails Once",
+  "version": "1.0.0",
+  "apiVersion": 1,
+  "entry": "main.js",
+  "widget": { "placement": "top-left", "width": 240 }
+}

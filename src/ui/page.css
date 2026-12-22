@@ -372,3 +372,25 @@ label {
   gap: 8px;
   margin-top: 16px;
 }
+/* Where a widget was when its plugin stopped. Calm, but clear that something is wrong. */
+.plugin-failed {
+  max-width: 100%;
+  padding: 12px 16px 16px;
+  border-radius: var(--radius);
+  background: var(--ground-surface);
+  color: var(--ground-ink);
+  font-size: 15px;
+  animation: appear var(--duration-appear) var(--ease);
+}
+.plugin-failed p {
+  margin: 4px 0 12px;
+  color: var(--ground-ink-soft);
+  overflow-wrap: anywhere;
+}
+.plugin-failed strong {
+  font-weight: 500;
+}
+.plugin-failed .button {
+  background: var(--surface);
+  color: var(--ink);
+}

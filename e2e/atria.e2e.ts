@@ -498,7 +498,9 @@ test('a hostile plugin stays inside its sandbox', async () => {
   await openSettings(page, 'Plugins');
   serverHits.length = 0;
   await addFolder(page, 'hostile');
-  await page.getByText('tried to leave its frame').waitFor();
+  await page.locator('.plugin .error').getByText('tried to leave its frame').waitFor();
+  // Its widget had appeared, so its place on the page says what happened too.
+  await page.locator('[data-failed-plugin=hostile]').waitFor({ state: 'attached' });
   const { outcome } = (await stored(page, 'plugin-data:hostile')) as {
     outcome: Record<string, string>;
   };
@@ -695,6 +697,63 @@ test('a broken plugin is reported and harms nothing else', async () => {
   await shoot(page, '09-broken');
   await closeSettings(page);
   await page.frameLocator('iframe[data-plugin=bookmarks]').getByRole('link').first().waitFor();
+  await page.close();
+});
+
+test('a plugin that never starts is stopped, and its place says so', async () => {
+  const page = await openTab();
+  await openSettings(page, 'Plugins');
+  await addFolder(page, 'never-ready');
+  await closeSettings(page);
+  const notice = page.locator('[data-failed-plugin="never-ready"]');
+  // Five seconds to start, and some time to notice.
+  await notice.waitFor({ timeout: 10_000 });
+  assert.equal(await notice.getAttribute('role'), 'status');
+  await notice.getByText('Never Ready stopped').waitFor();
+  await notice.getByText('The plugin did not start in time.').waitFor();
+  assert.equal(await page.locator('iframe[data-plugin=never-ready]').count(), 0);
+  await shoot(page, 'never-ready');
+
+  // Everything else still works.
+  await page.frameLocator('iframe[data-plugin=bookmarks]').getByRole('link').first().waitFor();
+  await page.keyboard.type('still here');
+  assert.equal(await page.locator('.search-input').inputValue(), 'still here');
+  await page.locator('.search-input').fill('');
+
+  await openSettings(page, 'Plugins');
+  await page.getByText('Never Ready stopped: The plugin did not start in time.').waitFor();
+  await page.getByLabel('Options for Never Ready').click();
+  await page.getByRole('button', { name: 'Remove Never Ready' }).click();
+  await page.getByRole('button', { name: 'Remove and delete its data' }).click();
+  await notice.waitFor({ state: 'detached' });
+  await page.close();
+});
+
+test('Try again restarts only the widget that failed', async () => {
+  const page = await openTab();
+  await openSettings(page, 'Plugins');
+  await addFolder(page, 'fails-once');
+  await closeSettings(page);
+  const notice = page.locator('[data-failed-plugin="fails-once"]');
+  await notice.getByText('Failed on its first start').waitFor();
+  // A failure message is text, whatever it contains.
+  assert.equal(await notice.locator('p').evaluate((node) => node.children.length), 0);
+
+  const bookmarks = page.locator('iframe[data-plugin=bookmarks]');
+  const before = await bookmarks.elementHandle();
+  await notice.getByRole('button', { name: 'Try again' }).click();
+  await page
+    .frameLocator('iframe[data-plugin="fails-once"]')
+    .getByText('Started on try 2')
+    .waitFor();
+  await notice.waitFor({ state: 'detached' });
+  // The other widgets were not restarted.
+  assert.ok(await before!.evaluate((frame, now) => frame === now, await bookmarks.elementHandle()));
+
+  await openSettings(page, 'Plugins');
+  await page.getByLabel('Options for Fails Once').click();
+  await page.getByRole('button', { name: 'Remove Fails Once' }).click();
+  await page.getByRole('button', { name: 'Remove and delete its data' }).click();
   await page.close();
 });
 

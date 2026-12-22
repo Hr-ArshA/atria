@@ -130,6 +130,8 @@
   "failure.idChanged": "The plugin’s id changed to {id}. Add it again.",
   "failure.edition": "This edition of Atria runs only its own plugins.",
   "failure.codeMissing": "The plugin code is missing. Add it again.",
+  "failure.widgetStopped": "{name} stopped",
+  "failure.retry": "Try again",
   "failure.timeout": "The plugin did not start in time.",
   "failure.leftFrame": "The plugin tried to leave its frame and was stopped.",
 

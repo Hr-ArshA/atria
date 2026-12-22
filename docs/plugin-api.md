@@ -64,7 +64,10 @@ The entry module exports an object by default.
 - **`deactivate()`** is optional. It runs when the plugin is turned off, moved, updated or removed,
   and has half a second to finish. It does **not** run when the tab closes, so save as you go.
 
-If `activate` throws, the plugin is stopped and the user sees the message in Settings.
+If `activate` throws, the plugin is stopped and the user sees the message in Settings. A plugin with a
+`widget` in its manifest, or one whose widget had already appeared, also leaves a notice in its place
+with the message and a button to try again. Write messages that help the user: they are shown as
+they are, as plain text.
 
 ## `atria`
 

@@ -1,0 +1,8 @@
+{
+  "id": "never-ready",
+  "name": "Never Ready",
+  "version": "1.0.0",
+  "apiVersion": 1,
+  "entry": "main.js",
+  "widget": { "placement": "below-search", "width": 320 }
+}
