@@ -50,9 +50,38 @@ test('pause keeps what is left, and resume ends that much later', () => {
 test('reset and another interval use the lengths as they are now', () => {
   const paused = pause(start(START, LENGTHS, NOON), NOON + MINUTE);
   assert.equal(remaining(reset(paused), lengthsFrom({ work: 40 }), NOON), 40 * MINUTE);
-  const shortBreak = choose(paused, 'short');
+  const shortBreak = choose(reset(paused), 'short', NOON);
   assert.deepEqual([shortBreak.mode, shortBreak.left, shortBreak.endsAt], ['short', null, null]);
   assert.equal(remaining(shortBreak, LENGTHS, NOON), 5 * MINUTE);
+});
+
+test('each mode keeps its own time left, paused, while another one is chosen', () => {
+  const running = start(START, LENGTHS, NOON);
+  // Ten minutes into focus, a short break, which starts in full.
+  const shortBreak = choose(running, 'short', NOON + 10 * MINUTE);
+  assert.deepEqual([shortBreak.endsAt, shortBreak.left], [null, null]);
+  assert.equal(remaining(shortBreak, LENGTHS, NOON + 10 * MINUTE), 5 * MINUTE);
+  // Two minutes into the break, back to focus: the 15 minutes left of it, waiting to resume.
+  const breakRunning = start(shortBreak, LENGTHS, NOON + 10 * MINUTE);
+  const back = choose(breakRunning, 'work', NOON + 12 * MINUTE);
+  assert.deepEqual([back.endsAt, back.left], [null, 15 * MINUTE]);
+  assert.deepEqual(back.kept, { short: 3 * MINUTE });
+  // The long break was never started, and the break goes on from 3 minutes.
+  assert.equal(remaining(choose(back, 'long', NOON), LENGTHS, NOON), 15 * MINUTE);
+  const again = choose(choose(back, 'long', NOON), 'short', NOON);
+  assert.equal(remaining(again, LENGTHS, NOON), 3 * MINUTE);
+  // Choosing the mode already shown changes nothing, and reset clears only the one shown.
+  assert.equal(choose(back, 'work', NOON), back);
+  assert.deepEqual(reset(back).kept, { short: 3 * MINUTE });
+  assert.equal(remaining(reset(back), LENGTHS, NOON), 25 * MINUTE);
+});
+
+test('the interval after an end starts in full, even if it was left midway', () => {
+  const halfBreak = pause(start(choose(START, 'short', NOON), LENGTHS, NOON), NOON + MINUTE);
+  const working = start(choose(halfBreak, 'work', NOON + MINUTE), LENGTHS, NOON + MINUTE);
+  assert.deepEqual(working.kept, { short: 4 * MINUTE });
+  const next = finish(working, LENGTHS);
+  assert.deepEqual([next.mode, next.left, next.kept], ['short', null, {}]);
 });
 
 test('after focus a break, the long one every fourth time, and after a break focus again', () => {
@@ -86,7 +115,7 @@ test('a tab that learns of the end from another tab says it too, and only then',
   );
   assert.equal(endedElsewhere(running, reset(running), LENGTHS, NOON + MINUTE), false);
   // Over, but another tab chose something else, or nothing was running here.
-  assert.equal(endedElsewhere(running, choose(running, 'long'), LENGTHS, end + 500), false);
+  assert.equal(endedElsewhere(running, choose(running, 'long', end), LENGTHS, end + 500), false);
   assert.equal(endedElsewhere(done, done, LENGTHS, end + 500), false);
 });
 
@@ -104,4 +133,7 @@ test('a damaged stored state falls back piece by piece', () => {
   );
   const both = asState({ mode: 'long', endsAt: NOON, left: MINUTE, sessions: 2, day: 'x' });
   assert.deepEqual([both.mode, both.endsAt, both.left, both.sessions], ['long', NOON, null, 2]);
+  const kept = asState({ ...START, kept: { work: MINUTE, short: -1, long: 'x', nap: MINUTE } });
+  assert.deepEqual(kept.kept, { work: MINUTE });
+  assert.deepEqual(asState({ ...START, kept: 'all' }).kept, {});
 });

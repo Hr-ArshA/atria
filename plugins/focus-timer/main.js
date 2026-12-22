@@ -5,16 +5,18 @@
  * @typedef {'work' | 'short' | 'long'} Mode
  * @typedef {{ work: number, short: number, long: number, longEvery: number }} Lengths
  *   Minutes for each mode, and after how many work sessions the long break comes.
- * @typedef {{ mode: Mode, endsAt: number | null, left: number | null, sessions: number, day: string }} State
+ * @typedef {Partial<Record<Mode, number>>} Kept
+ * @typedef {{ mode: Mode, endsAt: number | null, left: number | null, kept: Kept, sessions: number, day: string }} State
  *   `endsAt` while running; `left`, in milliseconds, while paused; neither when not started.
- *   `sessions` counts the work sessions finished on `day`.
+ *   `kept` holds what is left of the other modes, left midway. `sessions` counts the work sessions
+ *   finished on `day`.
  */
 
 export const MODES = /** @type {const} */ (['work', 'short', 'long']);
 const MINUTE = 60_000;
 
 /** @type {State} */
-export const START = { mode: 'work', endsAt: null, left: null, sessions: 0, day: '' };
+export const START = { mode: 'work', endsAt: null, left: null, kept: {}, sessions: 0, day: '' };
 
 /** A local calendar day, so that the count starts again each morning. */
 export const dayOf = (/** @type {number} */ time) => {
@@ -32,11 +34,23 @@ const isTime = (/** @type {unknown} */ value) =>
  */
 export function asState(value) {
   if (typeof value !== 'object' || value === null) return START;
-  const { mode, endsAt, left, sessions, day } = /** @type {Record<string, unknown>} */ (value);
+  const { mode, endsAt, left, kept, sessions, day } = /** @type {Record<string, unknown>} */ (
+    value
+  );
+  /** @type {Kept} */
+  const modesLeft = {};
+  if (typeof kept === 'object' && kept !== null) {
+    for (const each of MODES) {
+      const time = /** @type {Record<string, unknown>} */ (kept)[each];
+      if (isTime(time) && /** @type {number} */ (time) > 0)
+        modesLeft[each] = /** @type {number} */ (time);
+    }
+  }
   return {
     mode: MODES.includes(/** @type {Mode} */ (mode)) ? /** @type {Mode} */ (mode) : 'work',
     endsAt: isTime(endsAt) ? /** @type {number} */ (endsAt) : null,
     left: isTime(left) && !isTime(endsAt) ? /** @type {number} */ (left) : null,
+    kept: modesLeft,
     sessions:
       typeof sessions === 'number' && Number.isInteger(sessions) && sessions >= 0 ? sessions : 0,
     day: typeof day === 'string' ? day : '',
@@ -92,8 +106,33 @@ export const pause = (state, now) =>
 /** Back to the full length of the current mode, from the settings as they are now. */
 export const reset = (/** @type {State} */ state) => ({ ...state, endsAt: null, left: null });
 
-/** @type {(state: State, mode: Mode) => State} */
-export const choose = (state, mode) => ({ ...state, mode, endsAt: null, left: null });
+/**
+ * The kept times without one mode's.
+ * @param {Kept} kept
+ * @param {Mode} mode
+ * @returns {Kept}
+ */
+const without = (kept, mode) => {
+  const rest = { ...kept };
+  delete rest[mode];
+  return rest;
+};
+
+/**
+ * Another mode. The one left midway keeps what is left of it, paused, and the chosen one goes on
+ * from where it was left, or starts in full.
+ * @param {State} state
+ * @param {Mode} mode
+ * @param {number} now
+ * @returns {State}
+ */
+export function choose(state, mode, now) {
+  if (mode === state.mode) return state;
+  const left = state.endsAt !== null ? Math.max(0, state.endsAt - now) : state.left;
+  const kept = without(state.kept, mode);
+  if (left) kept[state.mode] = left;
+  return { ...state, mode, endsAt: null, left: state.kept[mode] ?? null, kept };
+}
 
 /**
  * What follows a finished interval: after work a break, the long one every so many sessions, and
@@ -105,11 +144,14 @@ export const choose = (state, mode) => ({ ...state, mode, endsAt: null, left: nu
  */
 export function finish(state, lengths) {
   if (state.endsAt === null) return state;
-  if (state.mode !== 'work') return { ...state, mode: 'work', endsAt: null, left: null };
+  // The next interval starts in full, even if it was left midway before.
+  if (state.mode !== 'work') {
+    return { ...state, mode: 'work', endsAt: null, left: null, kept: without(state.kept, 'work') };
+  }
   const day = dayOf(state.endsAt);
   const sessions = (state.day === day ? state.sessions : 0) + 1;
   const mode = sessions % lengths.longEvery === 0 ? 'long' : 'short';
-  return { mode, endsAt: null, left: null, sessions, day };
+  return { mode, endsAt: null, left: null, kept: without(state.kept, mode), sessions, day };
 }
 
 /**
@@ -127,6 +169,7 @@ export function endedElsewhere(before, after, lengths, now) {
     after.mode === finished.mode &&
     after.endsAt === null &&
     after.left === null &&
+    MODES.every((mode) => after.kept[mode] === finished.kept[mode]) &&
     after.sessions === finished.sessions &&
     after.day === finished.day
   );
@@ -344,7 +387,7 @@ export default {
           moving = window.setTimeout(() => delete modes.dataset.moving, duration * 2);
           time.animate([{ opacity: 0 }, {}], { duration: duration * APPEAR, easing });
         }
-        void save(choose(state, mode));
+        void save(choose(state, mode, Date.now()));
       });
     }
 

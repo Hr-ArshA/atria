@@ -76,6 +76,29 @@ test('started in one tab, it runs in the other and after a reload', async () => 
   assert.equal(await time(first).textContent(), shown, 'paused means it does not move');
 });
 
+test('each mode keeps its time left while another one is chosen', async () => {
+  // Focus is paused from the test above.
+  const focusLeft = await time(first).textContent();
+  await focus(first).getByRole('button', { name: 'Short break' }).click();
+  await time(first).getByText('05:00').waitFor();
+  await focus(first).getByRole('button', { name: 'Start' }).click();
+  await time(first).getByText('04:5', { exact: false }).waitFor();
+
+  await focus(first).getByRole('button', { name: 'Focus' }).click();
+  await time(first).getByText(focusLeft!).waitFor();
+  await focus(first).getByRole('button', { name: 'Resume' }).waitFor();
+  await time(second).getByText(focusLeft!).waitFor();
+
+  await focus(first).getByRole('button', { name: 'Short break' }).click();
+  await time(first).getByText('04:5', { exact: false }).waitFor();
+  await focus(first).getByRole('button', { name: 'Resume' }).waitFor();
+  // Reset clears only the break, which the tests below expect in full.
+  await focus(first).getByRole('button', { name: 'Reset' }).click();
+  await time(first).getByText('05:00').waitFor();
+  await focus(first).getByRole('button', { name: 'Focus' }).click();
+  await time(first).getByText(focusLeft!).waitFor();
+});
+
 test('the lengths come from the options', async () => {
   await focus(first).getByRole('button', { name: 'Reset' }).click();
   await first.getByRole('button', { name: 'Settings', exact: true }).click();
