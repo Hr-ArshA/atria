@@ -1,5 +1,6 @@
 import { openUrl } from '../core/navigate.ts';
 import { KEYS, read, write } from '../core/storage.ts';
+import { dataSize, STORAGE_LIMIT } from '../core/usage.ts';
 import type { Bookmark, NetworkResponse, Permission } from '../plugin-api/types.ts';
 import { recordRequest } from './activity.ts';
 import type { Grant } from './permissions.ts';
@@ -16,7 +17,6 @@ export interface Caller {
 
 type Method = (caller: Caller, params: unknown[]) => Promise<unknown>;
 
-export const STORAGE_LIMIT = 1024 * 1024;
 const RESPONSE_LIMIT = 5 * 1024 * 1024;
 export const STORAGE_KEY = /^[A-Za-z0-9][\w.:-]{0,127}$/;
 
@@ -82,7 +82,7 @@ async function storageSet({ id }: Caller, [rawKey, value]: unknown[]) {
   if (json === undefined) throw new Error('Only JSON values can be stored.');
   await updateInstalledData(id, (current) => {
     const next = { ...asData(current), [key]: JSON.parse(json) as unknown };
-    if (JSON.stringify(next).length > STORAGE_LIMIT) {
+    if (dataSize(next) > STORAGE_LIMIT) {
       throw new Error('This plugin has used its 1 MB of storage.');
     }
     return next;

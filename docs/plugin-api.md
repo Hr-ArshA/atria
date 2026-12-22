@@ -134,7 +134,8 @@ look and what a widget should follow.
 ### `atria.storage`
 
 `get(key)`, `set(key, value)`, `remove(key)` and `keys()`. Each plugin has its own storage for JSON
-values, up to 1 MB in total. It survives updates and is deleted when the plugin is removed. `get`
+values, up to 1 MB in total, measured as the length of all of it as JSON. The plugin's options show
+how much it uses and warn from 80% on. It survives updates and is deleted when the plugin is removed. `get`
 resolves to `undefined` for a missing key. Keys are up to 128 letters, digits, dots, colons, hyphens
 or underscores and start with a letter or digit.
 

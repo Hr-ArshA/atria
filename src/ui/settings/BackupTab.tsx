@@ -1,5 +1,5 @@
 import type { ComponentChildren } from 'preact';
-import { useLayoutEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import {
   BACKUP_LIMIT,
   BackupError,
@@ -9,6 +9,8 @@ import {
   type Backup,
 } from '../../backup.ts';
 import { listNames, locale, t } from '../../core/i18n.ts';
+import { onStorageChange } from '../../core/storage.ts';
+import { formatSize, fullnessOf, readUsage, type Usage } from '../../core/usage.ts';
 import type { PluginManifest } from '../../plugin-api/types.ts';
 import { localizeManifest } from '../../plugins/manifest.ts';
 import { readBundled } from '../../plugins/sources.ts';
@@ -93,6 +95,7 @@ export function BackupTab({ onRestoreFocus }: { onRestoreFocus: () => void }) {
               {t('backup.download')}
             </button>
           </Section>
+          <StorageUsage />
           <Section title={t('backup.restore')}>
             <p>{t('backup.restoreHint')}</p>
             <label class="button">
@@ -117,6 +120,55 @@ export function BackupTab({ onRestoreFocus }: { onRestoreFocus: () => void }) {
         {restored && <RestoreResult backup={restored} />}
       </div>
     </>
+  );
+}
+
+/** What Atria stores, in four parts, and how close that is to what the browser allows. */
+function StorageUsage() {
+  const [usage, setUsage] = useState<Usage | null>(null);
+  useEffect(() => {
+    let alive = true;
+    const show = () =>
+      void readUsage().then(
+        (next) => alive && setUsage(next),
+        (error: unknown) => console.error(error),
+      );
+    show();
+    // Any change can be one of the parts, and a new image comes with new settings.
+    const stop = onStorageChange(show);
+    return () => {
+      alive = false;
+      stop();
+    };
+  }, []);
+  if (!usage) return null;
+  const parts = [
+    ['storage.settings', usage.settings],
+    ['storage.image', usage.image],
+    ['storage.code', usage.code],
+    ['storage.data', usage.data],
+    ['storage.total', usage.stored + usage.image],
+  ] as const;
+  return (
+    <Section title={t('storage.title')}>
+      <p>{t('storage.hint')}</p>
+      <dl class="usage">
+        {parts.map(([label, size]) => (
+          <div key={label}>
+            <dt>{t(label)}</dt>
+            <dd>{formatSize(size)}</dd>
+          </div>
+        ))}
+      </dl>
+      {usage.quota && (
+        <p class="hint">
+          {t('storage.quota', { used: formatSize(usage.stored), quota: formatSize(usage.quota) })}
+        </p>
+      )}
+      {usage.quota && fullnessOf(usage.stored, usage.quota) !== 'fine' && (
+        <p class="error">{t('storage.nearlyFull')}</p>
+      )}
+    </Section>
   );
 }
 

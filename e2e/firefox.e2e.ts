@@ -128,6 +128,19 @@ for (const edition of ['firefox', 'firefox-store']) {
         assert.equal((await stored(firefox, 'plugin-data:quick-notes'))?.note, 'Buy milk');
       });
 
+      // Storage is measured the same way as in Chromium.
+      await firefox.click('Settings');
+      await firefox.click('Plugins');
+      const options = await firefox.find('summary[aria-label="Options for Quick Notes"]');
+      await firefox.send('WebDriver:ElementClick', { id: options });
+      const text = (selector: string) =>
+        firefox.run<string>('return document.querySelector(args[0])?.innerText ?? "";', selector);
+      await retry(async () =>
+        assert.equal(await text('.plugin-storage'), 'Saved data: 1 kB of 1 MB.'),
+      );
+      await firefox.click('Backup');
+      await retry(async () => assert.match(await text('.usage'), /Plugin data\s+1 kB/));
+
       await openTab(firefox);
       await firefox.inFrame(frame('quick-notes'), async () => {
         await firefox.find('textarea');

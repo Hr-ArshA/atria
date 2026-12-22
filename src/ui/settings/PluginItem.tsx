@@ -25,6 +25,7 @@ import {
   type InstalledPlugin,
 } from '../../plugins/registry.ts';
 import { readActivity, type HostSummary } from '../../plugins/activity.ts';
+import { dataSize, formatSize, fullnessOf, STORAGE_LIMIT } from '../../core/usage.ts';
 import { placementOf, type PluginStatus } from '../../plugins/runtime.ts';
 import type { PluginPackage } from '../../plugins/sources.ts';
 import { Select, Toggle } from './fields.tsx';
@@ -113,6 +114,7 @@ export function PluginItem({ plugin, status, onReview, handle, style, dragged, o
         )}
         <PluginConfig id={id} fields={manifest.settings} source={plugin.manifest} />
         {plugin.manifest.permissions.includes('network') && <SitesContacted id={id} />}
+        <PluginStorage id={id} name={name} />
         <p class="hint">
           {versionOf(manifest)}
           {plugin.source.type === 'development' && (
@@ -143,6 +145,39 @@ function RemoveButton({ name, onRemove }: { name: string; onRemove: () => void }
       <button type="button" class="text-button" onClick={() => setAsking(false)}>
         {t('plugin.keep')}
       </button>
+    </div>
+  );
+}
+
+/** How much of its storage the plugin uses, measured as the limit is. */
+function PluginStorage({ id, name }: { id: string; name: string }) {
+  const [size, setSize] = useState<number | null>(null);
+  useEffect(() => {
+    let alive = true;
+    void read(KEYS.pluginData(id)).then(
+      (stored) => alive && setSize(dataSize(stored)),
+      (error: unknown) => console.error(error),
+    );
+    const stop = onStorageChange((key, { newValue }) => {
+      if (key === KEYS.pluginData(id)) setSize(dataSize(newValue));
+    });
+    return () => {
+      alive = false;
+      stop();
+    };
+  }, [id]);
+  if (size === null) return null;
+  const fullness = fullnessOf(size);
+  return (
+    <div class="plugin-storage" data-fullness={fullness}>
+      <p class="hint">
+        {t('plugin.storage', { used: formatSize(size), limit: formatSize(STORAGE_LIMIT) })}
+      </p>
+      {fullness !== 'fine' && (
+        <p class={fullness === 'full' ? 'error' : 'hint'}>
+          {t(fullness === 'full' ? 'plugin.storageFull' : 'plugin.storageNearly', { name })}
+        </p>
+      )}
     </div>
   );
 }

@@ -3,7 +3,8 @@ import { loadImage, prepareImage, putImage, removeImage, replaceImages } from '.
 import { normalizeSettings, type Settings } from './core/settings.ts';
 import { KEYS, read, replaceAll, update, write } from './core/storage.ts';
 import { PLACEMENTS, type Placement, type PluginManifest } from './plugin-api/types.ts';
-import { STORAGE_KEY, STORAGE_LIMIT } from './plugins/broker.ts';
+import { dataSize, STORAGE_LIMIT } from './core/usage.ts';
+import { STORAGE_KEY } from './plugins/broker.ts';
 import { isValidValue, parseManifest } from './plugins/manifest.ts';
 import {
   listInstalled,
@@ -161,10 +162,7 @@ function parsePlugin(raw: Values, id: string, bundled: PluginPackage[]): Restore
 
   const config = isObject(raw.config) ? raw.config : {};
   const data = isObject(raw.data) ? raw.data : {};
-  if (
-    Object.keys(data).some((key) => !STORAGE_KEY.test(key)) ||
-    JSON.stringify(data).length > STORAGE_LIMIT
-  ) {
+  if (Object.keys(data).some((key) => !STORAGE_KEY.test(key)) || dataSize(data) > STORAGE_LIMIT) {
     throw new BackupError(t('backup.dataDamaged', { name: manifest.name }));
   }
   return {

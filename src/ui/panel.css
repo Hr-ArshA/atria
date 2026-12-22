@@ -505,3 +505,24 @@ small {
 .sites li {
   padding-block: 4px;
 }
+.usage {
+  margin: 12px 0 0;
+}
+.usage div {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding-block: 6px;
+  border-bottom: 1px solid var(--line);
+}
+.usage div:last-child {
+  border-bottom: 0;
+  font-weight: 500;
+}
+.usage dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+.plugin-storage p {
+  margin: 8px 0 0;
+}

@@ -122,7 +122,8 @@ At worst a plugin could keep its own menu button from showing; it can still be r
   the browser allow all of `localhost`. The broker still enforces the port.
 - **Focus.** Chromium puts the cursor in the address bar of a new tab and extensions cannot change
   that. After a click on the page, typing goes to Atria's search bar.
-- **Size.** Extension storage holds about 10 MB for everything, plugin code included.
+- **Size.** Extension storage holds about 10 MB for everything, plugin code included. Settings →
+  Backup shows what takes how much and warns from 80% on. Firefox does not say how much it allows.
 - **One widget per plugin.** Moving it into, out of or between the six fixed places restarts the plugin.
 - **Free widgets can overlap** each other. Only the search bar is kept clear.
 - **Firefox is tested less.** Its browser test covers the plugins, the sandbox and restoring a backup. The
