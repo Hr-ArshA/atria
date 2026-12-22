@@ -14,7 +14,8 @@ chromium`, or set `CHROMIUM_PATH` to another compatible executable (the default 
 Before you add a feature to the core, ask whether it could be a plugin. If the plugin API cannot
 support it yet, improving the API is usually the better change.
 
-- Keep `src/core` free of imports from `src/plugins` and `src/ui`.
+- Keep `src/core` free of imports from `src/plugins` and `src/ui`, and do not name a particular plugin
+  anywhere in `src`. `tests/architecture.test.ts` checks both.
 - Treat everything that arrives from a plugin as untrusted, and check it in `broker.ts`.
 - Changes to `src/plugin-api/types.ts` must work with existing plugins. Update `docs/plugin-api.md`.
 - Explain new dependencies. There is one at runtime, and that is deliberate.

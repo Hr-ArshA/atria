@@ -1,0 +1,6 @@
+// Breaks both rules on purpose, so tests/architecture.test.ts can show that it notices.
+import { start } from '../plugins/runtime.ts';
+import { App } from '../ui/App.tsx';
+const permission = 'bookmarks'; // a permission, which is allowed
+const id = 'quick-notes';
+const path = 'plugins/bookmarks/main.js';
