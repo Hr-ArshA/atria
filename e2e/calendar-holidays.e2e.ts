@@ -109,3 +109,30 @@ test('in Persian, the names and the Hijri date are Persian', async () => {
     await page.screenshot({ path: join(SCREENSHOTS, 'calendar-holidays-fa.png') });
   }
 });
+
+test('a long subtitle wraps, and the buttons beside it keep their size', async () => {
+  // Back to English after the test above, and without the settings that still cover the widget.
+  await page.evaluate(async () => {
+    const { settings } = await chrome.storage.local.get('settings');
+    await chrome.storage.local.set({ settings: { ...(settings as object), language: 'en' } });
+  });
+  await page.keyboard.press('Escape');
+  // Dey spans two Gregorian years, so its subtitle is the longest: December 2026 – January 2027.
+  await calendar().getByRole('button', { name: 'Previous month' }).click();
+  await calendar().getByRole('button', { name: 'Previous month' }).click();
+  await calendar().getByRole('heading', { name: 'Dey 1405 AP' }).waitFor();
+  const lines = await calendar()
+    .getByRole('button', { name: 'Today' })
+    .evaluate((button) => {
+      const range = document.createRange();
+      range.selectNodeContents(button);
+      return new Set([...range.getClientRects()].map((line) => Math.round(line.top))).size;
+    });
+  assert.equal(lines, 1);
+  for (const name of ['Previous month', 'Next month']) {
+    const { width } = (await calendar().getByRole('button', { name }).boundingBox())!;
+    assert.equal(Math.round(width), 30, name);
+  }
+  await calendar().getByRole('button', { name: 'Today' }).click();
+  await calendar().getByRole('heading', { name: 'Esfand 1405 AP' }).waitFor();
+});

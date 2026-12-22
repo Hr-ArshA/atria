@@ -14,6 +14,8 @@ const STYLE = `
   button {
     display: grid; place-items: center; border: none; border-radius: var(--atria-radius); padding: 0;
     background: none; min-width: 30px; height: 30px; cursor: pointer;
+    /* A long title wraps instead, such as December 2026 – January 2027. */
+    flex: none; white-space: nowrap;
   }
   button:hover { background: var(--atria-surface); }
   .today { padding: 0 9px; border: 1px solid var(--atria-line); border-radius: var(--atria-radius); font-size: 14px; }
