@@ -112,6 +112,7 @@ before(async () => {
     chrome.storage.local.set({
       // Two places under the clock, one of them on another day most of the time.
       'plugin-config:clock': { place1: 'Pacific/Auckland', place2: 'Europe/London' },
+      'plugin-config:calendar': { holidays: true },
       'plugin-data:tasks': {
         tasks: [
           { id: 'a', text: 'Water the plants', done: false },

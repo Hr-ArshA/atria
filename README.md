@@ -18,7 +18,8 @@ its sky changes with the time of day.
   and focus. They can take turns: a new one each day or in each new tab.
 - **Light, dark or system theme.** Text stays readable on whatever background you pick.
 - **Plugins.** Clock, Calendar, Bookmarks, Quick Notes, Tasks, Focus and Weather are included but not
-  installed. The calendar shows the Gregorian or the Persian calendar. Weather uses Open-Meteo and
+  installed. The calendar shows the Gregorian or the Persian calendar, and can mark Iran's official
+  holidays with the Hijri date. The clock can show other places too. Weather uses Open-Meteo and
   needs no account; it is not in the store edition, which contacts no site. You can add your own from a folder. A new
   install opens with a short welcome that adds the clock in one click, or nothing.
 - **Your layout.** Put widgets in six places and in any order, or drag them anywhere on the page.

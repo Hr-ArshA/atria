@@ -29,7 +29,16 @@ const STYLE = `
   td span { display: inline-grid; place-items: center; width: min(29px, 100%); height: 29px; border-radius: var(--atria-radius-inner); }
   td [aria-hidden] { opacity: .38; }
   td[title]:hover span { background: var(--atria-surface); }
-  .weekend, .weekend span { color: var(--atria-accent); }
+  .weekend, .weekend span, .holiday span { color: var(--atria-accent); }
+  /* Not by color alone: a holiday also has a dot under its number. */
+  .holiday span { position: relative; }
+  .holiday span::after {
+    content: ''; position: absolute; bottom: 3px; width: 4px; height: 4px; border-radius: 50%;
+    background: currentColor;
+  }
+  td[aria-current].holiday span::after { background: var(--atria-on-accent); }
+  .hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  footer p { margin: 0; }
   td[aria-current] span, td[aria-current]:hover span {
     background: var(--atria-accent); color: var(--atria-on-accent); font-weight: 600;
     outline: 1px solid transparent;
@@ -40,6 +49,188 @@ const TEXTS = {
   en: { today: 'Today', previous: 'Previous month', next: 'Next month', todayIs: 'Today: {date}' },
   fa: { today: 'امروز', previous: 'ماه قبل', next: 'ماه بعد', todayIs: 'امروز: {date}' },
 };
+
+/** Names of Iran's official holidays, as the official calendar gives them, and in English. */
+export const HOLIDAY_NAMES = {
+  nowruz: { fa: 'عید نوروز', en: 'Nowruz' },
+  republic: { fa: 'روز جمهوری اسلامی', en: 'Islamic Republic Day' },
+  sizdah: { fa: 'سیزده بدر', en: 'Sizdah Bedar' },
+  khomeini: { fa: 'رحلت حضرت امام خمینی (ره)', en: 'Death of Imam Khomeini' },
+  khordad: { fa: 'قیام ۱۵ خرداد', en: '15 Khordad uprising' },
+  revolution: { fa: 'پیروزی انقلاب اسلامی', en: 'Victory of the Islamic Revolution' },
+  oil: { fa: 'ملی شدن صنعت نفت', en: 'Nationalization of the oil industry' },
+  tasua: { fa: 'تاسوعای حسینی', en: 'Tasua' },
+  ashura: { fa: 'عاشورای حسینی', en: 'Ashura' },
+  arbaeen: { fa: 'اربعین حسینی', en: 'Arbaeen' },
+  prophet: {
+    fa: 'رحلت پیامبر (ص) و شهادت امام حسن (ع)',
+    en: 'Death of the Prophet and martyrdom of Imam Hasan',
+  },
+  reza: { fa: 'شهادت امام رضا (ع)', en: 'Martyrdom of Imam Reza' },
+  askari: { fa: 'شهادت امام حسن عسکری (ع)', en: 'Martyrdom of Imam Hasan al-Askari' },
+  mawlid: { fa: 'میلاد حضرت رسول (ص) و امام صادق (ع)', en: 'Birth of the Prophet and Imam Sadiq' },
+  fatima: { fa: 'شهادت حضرت فاطمه زهرا (س)', en: 'Martyrdom of Fatimah' },
+  ali: { fa: 'ولادت حضرت علی (ع)', en: 'Birth of Imam Ali' },
+  mabath: { fa: 'مبعث حضرت رسول اکرم (ص)', en: 'Mabath' },
+  shaban: { fa: 'ولادت حضرت قائم (عج)', en: 'Birth of Imam Mahdi' },
+  aliMartyrdom: { fa: 'شهادت حضرت علی (ع)', en: 'Martyrdom of Imam Ali' },
+  fitr: { fa: 'عید سعید فطر', en: 'Eid al-Fitr' },
+  sadiq: { fa: 'شهادت امام صادق (ع)', en: 'Martyrdom of Imam Sadiq' },
+  adha: { fa: 'عید سعید قربان', en: 'Eid al-Adha' },
+  ghadir: { fa: 'عید غدیر خم', en: 'Eid al-Ghadir' },
+};
+/** @typedef {keyof typeof HOLIDAY_NAMES} Holiday */
+
+/** Holidays on the same Persian date every year: [month, day, holiday]. */
+const SOLAR_HOLIDAYS = /** @type {const} */ ([
+  [1, 1, 'nowruz'],
+  [1, 2, 'nowruz'],
+  [1, 3, 'nowruz'],
+  [1, 4, 'nowruz'],
+  [1, 12, 'republic'],
+  [1, 13, 'sizdah'],
+  [3, 14, 'khomeini'],
+  [3, 15, 'khordad'],
+  [11, 22, 'revolution'],
+  [12, 29, 'oil'],
+]);
+
+/**
+ * Holidays on the same Hijri date: [month, day, holiday]. The last day of Safar, the 29th or the
+ * 30th, is added where the month ends.
+ */
+const LUNAR_HOLIDAYS = /** @type {const} */ ([
+  [1, 9, 'tasua'],
+  [1, 10, 'ashura'],
+  [2, 20, 'arbaeen'],
+  [2, 28, 'prophet'],
+  [3, 8, 'askari'],
+  [3, 17, 'mawlid'],
+  [6, 3, 'fatima'],
+  [7, 13, 'ali'],
+  [7, 27, 'mabath'],
+  [8, 15, 'shaban'],
+  [9, 21, 'aliMartyrdom'],
+  [10, 1, 'fitr'],
+  [10, 2, 'fitr'],
+  [10, 25, 'sadiq'],
+  [12, 10, 'adha'],
+  [12, 18, 'ghadir'],
+]);
+
+/**
+ * Iran's Hijri months follow the moon as it is sighted, and no calculation, Intl's included, keeps
+ * to them. So the Hijri date, and the holidays on it, come only from the official calendar of each
+ * Persian year: where each Hijri month starts, as [Hijri year, month, Persian month, day]. Years
+ * without it show neither. CONTRIBUTING.md says how to add a year.
+ */
+/** @typedef {[hijriYear: number, hijriMonth: number, month: number, day: number]} MonthStart */
+/** @type {Record<number, { source: string, sha256: string, starts: MonthStart[] }>} */
+export const HIJRI_YEARS = {
+  1405: {
+    // مرکز تقویم مؤسسهٔ ژئوفیزیک دانشگاه تهران, «تقویم رسمی کشور، سال ۱۴۰۵», final version.
+    source:
+      'https://calendar.ut.ac.ir/documents/2139738/7092644/Calendar-1405.pdf/64228cbb-f4de-dc32-4d2b-57db3c8e322f',
+    sha256: '8e32b520d5da058414b9378d62a01117273336a4c074591f4e84d59ab32a963c',
+    starts: [
+      [1447, 10, 1, 1],
+      [1447, 11, 1, 30],
+      [1447, 12, 2, 28],
+      [1448, 1, 3, 26],
+      [1448, 2, 4, 25],
+      [1448, 3, 5, 23],
+      [1448, 4, 6, 22],
+      [1448, 5, 7, 20],
+      [1448, 6, 8, 20],
+      [1448, 7, 9, 20],
+      [1448, 8, 10, 20],
+      [1448, 9, 11, 19],
+      [1448, 10, 12, 19],
+    ],
+  },
+};
+
+const DAY = 86_400_000;
+/** Days since 1970 of a local calendar day, the same whatever its hour. */
+const dayNumber = (/** @type {Date} */ date) =>
+  Math.round(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) / DAY);
+
+const persianParts = new Intl.DateTimeFormat('en-u-ca-persian-nu-latn', {
+  year: 'numeric',
+  month: 'numeric',
+  day: 'numeric',
+});
+/** The Persian year, month and day of a date. */
+export function persianOf(/** @type {Date} */ date) {
+  const parts = persianParts.formatToParts(date);
+  const part = (/** @type {string} */ type) =>
+    parseInt(parts.find((p) => p.type === type)?.value ?? '');
+  return { year: part('year'), month: part('month'), day: part('day') };
+}
+
+/** The date, at noon, of a Persian year, month and day. */
+export function fromPersian(
+  /** @type {number} */ year,
+  /** @type {number} */ month,
+  /** @type {number} */ day,
+) {
+  // Farvardin starts on 20 or 21 March, the first six months have 31 days and the next five 30,
+  // so this guess is at most a day off. A real date is found by stepping toward it.
+  const guess = (month <= 6 ? (month - 1) * 31 : 186 + (month - 7) * 30) + day - 1;
+  const target = year * 10_000 + month * 100 + day;
+  for (const offset of [0, -1, 1, -2, 2]) {
+    const date = new Date(year + 621, 2, 21 + guess + offset, 12);
+    const found = persianOf(date);
+    if (found.year * 10_000 + found.month * 100 + found.day === target) return date;
+  }
+  throw new Error(`No Persian date ${year}/${month}/${day}`);
+}
+
+/** Every known Hijri month start, in order, by day number. */
+const MONTH_STARTS = Object.entries(HIJRI_YEARS)
+  .flatMap(([year, { starts }]) =>
+    starts.map(([hijriYear, hijriMonth, month, day]) => ({
+      year: hijriYear,
+      month: hijriMonth,
+      day: dayNumber(fromPersian(Number(year), month, day)),
+    })),
+  )
+  .sort((a, b) => a.day - b.day);
+
+/**
+ * The official Hijri date of a day, or null for a day in a Persian year without the official data.
+ * `length` is the number of days of its month, or null when the month's end is not known yet.
+ * @returns {{ year: number, month: number, day: number, length: number | null } | null}
+ */
+export function hijriOf(/** @type {Date} */ date) {
+  if (!Object.hasOwn(HIJRI_YEARS, persianOf(date).year)) return null;
+  const today = dayNumber(date);
+  const at = MONTH_STARTS.findLastIndex((start) => start.day <= today);
+  const start = MONTH_STARTS[at];
+  if (!start) return null;
+  const next = MONTH_STARTS[at + 1];
+  const day = today - start.day + 1;
+  if (day > 30) return null;
+  return { year: start.year, month: start.month, day, length: next ? next.day - start.day : null };
+}
+
+/** Iran's official holidays on a day, in the order of the official list. */
+export function holidaysOf(/** @type {Date} */ date) {
+  const { month, day } = persianOf(date);
+  /** @type {Holiday[]} */
+  const found = SOLAR_HOLIDAYS.filter(([m, d]) => m === month && d === day).map(
+    ([, , name]) => name,
+  );
+  const hijri = hijriOf(date);
+  if (hijri) {
+    for (const [m, d, name] of LUNAR_HOLIDAYS) {
+      if (m === hijri.month && d === hijri.day) found.push(name);
+    }
+    if (hijri.month === 2 && hijri.length !== null && hijri.day === hijri.length)
+      found.push('reza');
+  }
+  return [...new Set(found)];
+}
 
 /** Use local calendar days, not 24-hour intervals, across changes in daylight saving time. */
 function shift(/** @type {Date} */ date, /** @type {number} */ days) {
@@ -104,6 +295,28 @@ export default {
     // Today in the other calendar, shown, not only on hover, so keyboards and touch screens get it.
     const footer = document.createElement('footer');
     root.append(header, table, footer);
+    const holidayName = (/** @type {Holiday} */ name) => HOLIDAY_NAMES[name][persian ? 'fa' : 'en'];
+    // Month names from Intl in this language; the official date decides which month it is.
+    const hijriMonths = new Intl.DateTimeFormat(language, {
+      calendar: 'islamic-umalqura',
+      month: 'long',
+    });
+    const hijriMonthNumber = new Intl.DateTimeFormat('en-u-ca-islamic-umalqura', {
+      month: 'numeric',
+    });
+    /** @type {string[]} */
+    const monthNames = [];
+    for (let t = Date.UTC(2026, 0, 1); monthNames.filter(Boolean).length < 12; t += 10 * DAY) {
+      const date = new Date(t);
+      monthNames[Number(hijriMonthNumber.format(date))] = hijriMonths.format(date);
+    }
+    const numbers = new Intl.NumberFormat(language, { useGrouping: false });
+    /** The official Hijri date in words, such as 11 Rajab 1448, or null. */
+    const hijriText = (/** @type {Date} */ date) => {
+      const hijri = hijriOf(date);
+      if (!hijri) return null;
+      return `${numbers.format(hijri.day)} ${monthNames[hijri.month]} ${numbers.format(hijri.year)}`;
+    };
 
     const short = new Intl.DateTimeFormat(language, { weekday: persian ? 'narrow' : 'short' });
     const long = new Intl.DateTimeFormat(language, { weekday: 'long' });
@@ -114,6 +327,7 @@ export default {
     let rendered = '';
     const render = () => {
       const settings = atria.settings.get();
+      const iran = settings.holidays === true;
       const calendar = settings.calendar === 'auto' ? defaultCalendar : String(settings.calendar);
       const start = settings.weekStart === 'auto' ? weekStart : Number(settings.weekStart);
       const now = new Date();
@@ -135,7 +349,16 @@ export default {
         calendar: otherCalendar,
         dateStyle: 'long',
       });
-      footer.textContent = texts.todayIs.replace('{date}', other.format(now));
+      const todayParts = [other.format(now), ...(iran ? [hijriText(now)] : [])].filter(Boolean);
+      const todayLine = document.createElement('p');
+      todayLine.textContent = texts.todayIs.replace(
+        '{date}',
+        todayParts.join(persian ? '، ' : ', '),
+      );
+      const todayHolidays = iran ? holidaysOf(now).map(holidayName) : [];
+      const holidayLine = document.createElement('p');
+      holidayLine.textContent = todayHolidays.join(persian ? '، ' : ', ');
+      footer.replaceChildren(todayLine, ...(todayHolidays.length ? [holidayLine] : []));
       previous.onclick = () => browse(shift(month.first, -1));
       next.onclick = () => browse(month.next);
 
@@ -167,7 +390,17 @@ export default {
             label.ariaHidden = 'true';
             continue;
           }
-          cell.title = other.format(date);
+          const names = iran ? holidaysOf(date).map(holidayName) : [];
+          if (names.length) {
+            cell.classList.add('holiday');
+            // Read with the day's number, since the dot and the color are not.
+            const words = document.createElement('span');
+            words.className = 'hidden';
+            words.textContent = ` ${names.join(persian ? '، ' : ', ')}`;
+            cell.append(words);
+          }
+          const hijri = iran ? hijriText(date) : null;
+          cell.title = [other.format(date), ...(hijri ? [hijri] : []), ...names].join('\n');
           if (date.toDateString() === rendered) {
             cell.ariaCurrent = 'date';
             cursor = null;

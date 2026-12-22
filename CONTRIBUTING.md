@@ -33,6 +33,22 @@ No programming needed, see [docs/translating.md](docs/translating.md). New texts
 `src/locales/en.json`. Do not fill in other languages by guessing: they show English until someone who
 speaks them adds the text.
 
+## Iran's holidays in the Calendar
+
+The Calendar marks Iran's lunar holidays and shows the Hijri date only for the Persian years whose
+official calendar it has, because the months follow the moon as it is sighted and no calculation keeps
+to them. Each year needs one entry in `HIJRI_YEARS` in `plugins/calendar/main.js`, in a release before
+1 Farvardin:
+
+1. Download «تقویم رسمی کشور» for the year from the Calendar Center of the University of Tehran,
+   [calendar.ut.ac.ir](https://calendar.ut.ac.ir), usually published in the autumn before. The site
+   does not answer scripts, so use a browser. Its «تعطیلات رسمی» list is published beside it.
+2. Copy the day on which each Hijri month starts into `starts`, as
+   `[Hijri year, Hijri month, Persian month, day]`, and record the PDF's address and its SHA-256.
+3. In `tests/calendar.test.ts`, add a test like the one for 1405 that lists the year's holidays as the
+   official «تعطیلات رسمی» list does. The holidays come from the month starts, so if the list and the
+   test disagree, a month start is wrong.
+
 ## Releases
 
 CI runs the same checks on every push and pull request, and keeps the built packages for 14 days.

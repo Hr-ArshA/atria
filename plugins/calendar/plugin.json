@@ -1,9 +1,9 @@
 {
   "id": "calendar",
   "name": "Calendar",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "apiVersion": 1,
-  "description": "Browse the months of the Gregorian or Persian calendar.",
+  "description": "Browse the months of the Gregorian or Persian calendar, with Iran's official holidays if you want them.",
   "author": "Atria",
   "icon": "icon.svg",
   "entry": "main.js",
@@ -31,12 +31,18 @@
         { "value": "0", "label": "Sunday" },
         { "value": "1", "label": "Monday" }
       ]
+    },
+    {
+      "key": "holidays",
+      "type": "boolean",
+      "label": "Iran's official holidays and the Hijri date",
+      "default": false
     }
   ],
   "locales": {
     "fa": {
       "name": "تقویم",
-      "description": "مرور ماه‌های تقویم شمسی یا میلادی.",
+      "description": "مرور ماه‌های تقویم شمسی یا میلادی، و اگر بخواهید تعطیلات رسمی ایران.",
       "settings": {
         "calendar": {
           "label": "نوع تقویم",
@@ -45,6 +51,9 @@
         "weekStart": {
           "label": "آغاز هفته",
           "options": { "auto": "خودکار", "6": "شنبه", "0": "یکشنبه", "1": "دوشنبه" }
+        },
+        "holidays": {
+          "label": "تعطیلات رسمی ایران و تاریخ قمری"
         }
       }
     }
