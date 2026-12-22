@@ -14,7 +14,7 @@ import { launchWithExtension } from './chromium.ts';
 
 const { source } = createRequire(import.meta.url)('axe-core') as { source: string };
 const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
-const WIDGETS = ['Clock', 'Quick Notes', 'Calendar', 'Bookmarks'];
+const WIDGETS = ['Clock', 'Quick Notes', 'Calendar', 'Bookmarks', 'Tasks'];
 const TABS = ['appearance', 'search', 'plugins', 'backup'];
 
 let context: BrowserContext;
@@ -103,6 +103,17 @@ before(async () => {
     await button('Add plugin').click();
     await page.getByRole('switch', { name: `Turn on ${name}` }).waitFor();
   }
+  // A list with something in it, done and not, so that all of it is scanned.
+  await page.evaluate(() =>
+    chrome.storage.local.set({
+      'plugin-data:tasks': {
+        tasks: [
+          { id: 'a', text: 'Water the plants', done: false },
+          { id: 'b', text: 'Call the bank', done: true },
+        ],
+      },
+    }),
+  );
 });
 
 after(async () => {
@@ -122,7 +133,7 @@ for (const language of ['en', 'fa'] as const) {
       );
       await page.reload();
       await page.waitForSelector(`html[lang=${language}][data-scheme=${theme}]`);
-      for (const id of ['clock', 'quick-notes', 'calendar', 'bookmarks']) {
+      for (const id of ['clock', 'quick-notes', 'calendar', 'bookmarks', 'tasks']) {
         await page.locator(`iframe[data-plugin=${id}].is-visible`).waitFor();
       }
       const problems = await scan('page');
