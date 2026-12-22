@@ -258,9 +258,12 @@ test('the next background image takes the place of the old one without a gap', a
       const blob = await canvas.convertToBlob({ type: 'image/png' });
       return [...new Uint8Array(await blob.arrayBuffer())];
     }, color);
+    // Earlier tests may have left images, so this waits for one more than there were.
+    const count = await page.locator('.thumbnail').count();
     await page
       .locator('input[type=file]')
       .setInputFiles({ name: 'a.png', mimeType: 'image/png', buffer: Buffer.from(bytes) });
+    await page.locator('.thumbnail').nth(count).waitFor();
   };
   await openSettings(page, 'Appearance');
   await page.getByRole('radio', { name: 'Image', exact: true }).check();
@@ -281,10 +284,9 @@ test('the next background image takes the place of the old one without a gap', a
       }
     }).observe(document.body, { childList: true, subtree: true });
   });
-  // A second image comes after the first; removing the first shows it.
+  // Another image comes after the first; removing the first shows the next one.
   await upload('#3060c0');
-  await page.getByRole('button', { name: 'Image 2 of 2' }).waitFor();
-  await page.getByRole('button', { name: 'Image 1 of 2' }).click();
+  await page.getByRole('button', { name: /^Image 1 of / }).click();
   await page.getByRole('button', { name: 'Remove image 1' }).click();
   await page.waitForFunction(
     (old) => document.querySelector('.background-image')?.getAttribute('style') !== old,
