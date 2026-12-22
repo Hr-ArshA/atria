@@ -1,7 +1,13 @@
 import assert from 'node:assert/strict';
 import { beforeEach, mock, test } from 'node:test';
 import { removedPermissions, stored } from './fake-chrome.ts';
-import { handleRequest, isAllowedUrl, type Caller } from '../src/plugins/broker.ts';
+import {
+  ACTIVATION_WAIT,
+  handleRequest,
+  hasActivation,
+  isAllowedUrl,
+  type Caller,
+} from '../src/plugins/broker.ts';
 import { parseManifest } from '../src/plugins/manifest.ts';
 import {
   install,
@@ -488,4 +494,18 @@ test('a response is read only up to the limit', async () => {
     },
   });
   assert.equal(((await fetchFrom(split)) as NetworkResponse).body, 'سلام');
+});
+
+test('a link waits a moment for the click in the plugin to reach the page', async () => {
+  assert.equal(await hasActivation(() => true), true);
+
+  // The click arrives shortly after the plugin's request.
+  const clickedAt = performance.now() + 50;
+  assert.equal(await hasActivation(() => performance.now() >= clickedAt), true);
+
+  // No click at all: refused once the wait is over, and not long after.
+  const started = performance.now();
+  assert.equal(await hasActivation(() => false), false);
+  const waited = performance.now() - started;
+  assert.ok(waited >= ACTIVATION_WAIT && waited < ACTIVATION_WAIT + 200, String(waited));
 });

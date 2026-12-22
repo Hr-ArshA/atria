@@ -175,13 +175,32 @@ async function listBookmarks(): Promise<Bookmark[]> {
     .map((node) => ({ title: node.title, url: node.url! }));
 }
 
+/** How long a request to open a link waits for the click that asked for it, in milliseconds. */
+export const ACTIVATION_WAIT = 300;
+
+/**
+ * Whether the page has a recent click or key press, waiting a moment for one. A click in a plugin's
+ * frame reaches this page through the browser, and the plugin's message can get here first.
+ */
+export async function hasActivation(
+  isActive = () => navigator.userActivation.isActive,
+  wait = ACTIVATION_WAIT,
+): Promise<boolean> {
+  const until = performance.now() + wait;
+  while (!isActive()) {
+    if (performance.now() >= until) return false;
+    await new Promise((done) => setTimeout(done, 10));
+  }
+  return true;
+}
+
 async function openLink(_caller: Caller, [address, options]: unknown[]) {
   const url = URL.parse(String(address));
   if (url?.protocol !== 'https:' && url?.protocol !== 'http:') {
     throw new Error('Only http and https links can be opened.');
   }
   // A click inside the plugin's frame also counts as activation for this page.
-  if (!navigator.userActivation.isActive) {
+  if (!(await hasActivation())) {
     throw new Error('Links can only be opened in response to a click or key press.');
   }
   await openUrl(url.href, (options as { newTab?: unknown } | undefined)?.newTab === true);
