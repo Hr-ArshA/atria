@@ -1,6 +1,7 @@
 import { openUrl } from '../core/navigate.ts';
 import { KEYS, read, write } from '../core/storage.ts';
 import type { Bookmark, NetworkResponse, Permission } from '../plugin-api/types.ts';
+import { recordRequest } from './activity.ts';
 import type { Grant } from './permissions.ts';
 import { listInstalled } from './registry.ts';
 
@@ -108,9 +109,11 @@ async function networkFetch(caller: Caller, [address, request]: unknown[]) {
   const url = URL.parse(String(address));
   const { hosts } = caller.granted;
   if (!url || !isAllowedUrl(url, hosts)) {
+    if (url) recordRequest(caller.id, url, 'refused');
     throw new Error(`${url?.origin ?? 'This address'} is not listed under "hosts" in plugin.json.`);
   }
   const { method, headers, body } = (request ?? {}) as Record<string, unknown>;
+  recordRequest(caller.id, url, 'sent');
   const response = await fetch(url, {
     method: typeof method === 'string' ? method : 'GET',
     headers: headers as Record<string, string> | undefined,
@@ -120,6 +123,8 @@ async function networkFetch(caller: Caller, [address, request]: unknown[]) {
     referrerPolicy: 'no-referrer',
   });
   if (!isAllowedUrl(new URL(response.url), hosts)) {
+    // The browser followed the redirect, so that site was reached; only its answer is withheld.
+    recordRequest(caller.id, new URL(response.url), 'refused');
     void response.body?.cancel();
     throw new Error(
       `The request was redirected to ${new URL(response.url).origin}, which is not allowed.`,

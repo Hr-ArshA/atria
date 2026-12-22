@@ -127,7 +127,14 @@ export async function uninstall(id: string): Promise<void> {
   // deactivate() save cannot write its keys back after they are gone.
   await navigator.locks.request(`atria:${KEYS.pluginConfig(id)}`, () =>
     navigator.locks.request(`atria:${KEYS.pluginData(id)}`, () =>
-      remove(KEYS.pluginCode(id), KEYS.pluginConfig(id), KEYS.pluginData(id)),
+      navigator.locks.request(`atria:${KEYS.pluginNetwork(id)}`, () =>
+        remove(
+          KEYS.pluginCode(id),
+          KEYS.pluginConfig(id),
+          KEYS.pluginData(id),
+          KEYS.pluginNetwork(id),
+        ),
+      ),
     ),
   );
   if (removed) await releaseBrowserPermissions(accessOf(removed), plugins.map(accessOf));

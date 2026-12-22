@@ -595,6 +595,46 @@ test('a development plugin reloads with every tab and cannot widen its own acces
   await wider.close();
 });
 
+test("a plugin's options show which sites it contacted", async () => {
+  developed['/fetcher/plugin.json'] = JSON.stringify({
+    id: 'fetcher',
+    name: 'Fetcher',
+    version: '1.0.0',
+    apiVersion: 1,
+    entry: 'main.js',
+    permissions: ['network'],
+    hosts: [`http://localhost:${PORT}`],
+  });
+  developed['/fetcher/main.js'] = `export default { async activate(atria) {
+    const widget = atria.ui.registerWidget();
+    await atria.network.fetch('http://localhost:${PORT}/today?city=Shiraz');
+    await atria.network.fetch('https://other.test/').catch(() => {});
+    widget.textContent = 'fetched';
+  } }`;
+  const page = await openTab();
+  await openSettings(page, 'Plugins');
+  await page.getByText('Load a plugin you are developing').click();
+  await page.getByLabel('Plugin address').fill(`http://localhost:${PORT}/fetcher`);
+  await page.getByRole('button', { name: 'Load' }).click();
+  await page.getByRole('button', { name: 'Add plugin' }).click();
+  await page.frameLocator('iframe[data-plugin=fetcher]').getByText('fetched').waitFor();
+  assert.ok(serverHits.includes('/today?city=Shiraz'));
+
+  await page.getByLabel('Options for Fetcher').click();
+  const sites = page.getByRole('region', { name: 'Sites contacted in the last 7 days' });
+  await sites.getByText(`localhost:${PORT}`).waitFor();
+  await sites.getByText(/^Requests: 1\. Last: /).waitFor();
+  await sites.getByText('other.test').waitFor();
+  await sites.getByText(/^Not allowed: 1\. Last: /).waitFor();
+  assert.doesNotMatch(JSON.stringify(await stored(page, 'plugin-network:fetcher')), /Shiraz/);
+  await shoot(page, 'sites-contacted');
+
+  await page.getByRole('button', { name: 'Remove Fetcher' }).click();
+  await page.getByRole('button', { name: 'Remove and delete its data' }).click();
+  await waitForStored(page, 'plugin-network:fetcher', (value) => value === undefined);
+  await page.close();
+});
+
 test('a new tab reads each plugin once and repaints plugins only for a new look', async () => {
   const page = await context.newPage();
   page.on('pageerror', (error) => pageErrors.push(String(error)));

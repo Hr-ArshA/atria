@@ -53,16 +53,17 @@ one of the six places, which is also stored for older versions of Atria.
 
 ## Storage
 
-| Where                  | Key                  | Contents                                                 |
-| ---------------------- | -------------------- | -------------------------------------------------------- |
-| `chrome.storage.local` | `settings`           | Core settings                                            |
-|                        | `plugins`            | List of installed plugins, manifests and permissions     |
-|                        | `plugin-code:<id>`   | Code of plugins that did not come with Atria             |
-|                        | `plugin-config:<id>` | Values of the plugin's settings                          |
-|                        | `plugin-data:<id>`   | What the plugin stored                                   |
-| IndexedDB `atria`      | `images`             | The background image, at most 3840 pixels wide           |
-| `localStorage`         | `atria:paint`        | The cached look                                          |
-|                        | `atria:language`     | The chosen language, needed before the settings are read |
+| Where                  | Key                   | Contents                                                 |
+| ---------------------- | --------------------- | -------------------------------------------------------- |
+| `chrome.storage.local` | `settings`            | Core settings                                            |
+|                        | `plugins`             | List of installed plugins, manifests and permissions     |
+|                        | `plugin-code:<id>`    | Code of plugins that did not come with Atria             |
+|                        | `plugin-config:<id>`  | Values of the plugin's settings                          |
+|                        | `plugin-data:<id>`    | What the plugin stored                                   |
+|                        | `plugin-network:<id>` | Sites its requests went to: counts per day, last 7 days  |
+| IndexedDB `atria`      | `images`              | The background image, at most 3840 pixels wide           |
+| `localStorage`         | `atria:paint`         | The cached look                                          |
+|                        | `atria:language`      | The chosen language, needed before the settings are read |
 
 Updating a plugin replaces its code and manifest only. Settings are checked when read, and a damaged
 field falls back to its default without affecting the rest. Writes that depend on the current value
@@ -101,7 +102,8 @@ all of them to fail and no request to arrive.
 ## Known limitations
 
 - **Plugins are not reviewed or signed.** The sandbox limits what a plugin can reach, not whether it is
-  honest. One with `network` can send anything it knows to the hosts it listed.
+  honest. One with `network` can send anything it knows to the hosts it listed. Its options show which
+  sites it contacted, so this can at least be checked.
 - **Exotic channels.** WebRTC and DNS prefetching are not fully covered by CSP and were not tested.
 - **Redirects.** An allowed host can redirect a request elsewhere. The plugin never sees that response,
   but the request was made.

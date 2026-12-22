@@ -138,7 +138,8 @@ or underscores and start with a letter or digit.
 ### `atria.network.fetch(url, { method, headers, body })`
 
 Needs `network`. Resolves to `{ ok, status, headers, body }`, where `body` is text of up to 5 MB.
-Requests carry no cookies and only reach the `hosts` in the manifest.
+Requests carry no cookies and only reach the `hosts` in the manifest. The plugin's options show people
+which sites it contacted in the last 7 days and how often, refused requests included.
 
 ```js
 const { ok, body } = await atria.network.fetch('https://api.example.com/today');

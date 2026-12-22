@@ -489,3 +489,19 @@ small {
     font-size: 15px;
   }
 }
+.sites {
+  margin-top: 12px;
+}
+.sites h4 {
+  margin: 0;
+  font-size: var(--text-small);
+  font-weight: 600;
+}
+.sites ul {
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.sites li {
+  padding-block: 4px;
+}

@@ -9,6 +9,8 @@ export const KEYS = {
   pluginCode: (id: string) => `plugin-code:${id}`,
   pluginConfig: (id: string) => `plugin-config:${id}`,
   pluginData: (id: string) => `plugin-data:${id}`,
+  /** Which sites the plugin contacted. Kept apart from its data, so the plugin cannot change it. */
+  pluginNetwork: (id: string) => `plugin-network:${id}`,
 } as const;
 
 export async function read(key: string): Promise<unknown> {

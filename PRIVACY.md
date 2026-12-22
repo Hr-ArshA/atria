@@ -1,6 +1,6 @@
 # Privacy policy
 
-Last updated: 20 December 2026
+Last updated: 22 December 2026
 
 Atria is a browser extension that replaces the new tab page. It has no account, no server, no
 analytics and no advertising. Its developer receives no data from it.
@@ -36,7 +36,10 @@ The edition in the Chrome Web Store and on addons.mozilla.org runs only the plug
 and always searches with your browser's default search engine. The edition from GitHub also lets you
 choose another search engine or a custom search address, which receive your search text, and add
 plugins by other authors. Atria shows what such a plugin asks for, including every site it can
-exchange data with, before you add it. What the plugin does with that data is up to its author.
+exchange data with, before you add it. Afterwards, its options show which of those sites it contacted
+in the last 7 days and how often. Only the site's name, a count and the time are kept, in your
+browser, and they are deleted with the plugin. What the plugin does with that data is up to its
+author.
 
 ## Changes
 

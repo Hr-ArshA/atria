@@ -1,6 +1,6 @@
 import type { ComponentChildren, CSSProperties } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { firstLetter, t } from '../../core/i18n.ts';
+import { firstLetter, locale, t } from '../../core/i18n.ts';
 import { sameJson } from '../../core/json.ts';
 import { KEYS, onStorageChange, read } from '../../core/storage.ts';
 import {
@@ -24,6 +24,7 @@ import {
   uninstall,
   type InstalledPlugin,
 } from '../../plugins/registry.ts';
+import { readActivity, type HostSummary } from '../../plugins/activity.ts';
 import { placementOf, type PluginStatus } from '../../plugins/runtime.ts';
 import type { PluginPackage } from '../../plugins/sources.ts';
 import { Select, Toggle } from './fields.tsx';
@@ -100,6 +101,7 @@ export function PluginItem({ plugin, status, onReview, handle, style, dragged }:
           />
         )}
         <PluginConfig id={id} fields={manifest.settings} source={plugin.manifest} />
+        {plugin.manifest.permissions.includes('network') && <SitesContacted id={id} />}
         <p class="hint">
           {versionOf(manifest)}
           {plugin.source.type === 'development' && (
@@ -131,6 +133,56 @@ function RemoveButton({ name, onRemove }: { name: string; onRemove: () => void }
         {t('plugin.keep')}
       </button>
     </div>
+  );
+}
+
+/** Which sites the plugin's requests went to lately, as the broker recorded them. */
+function SitesContacted({ id }: { id: string }) {
+  const [sites, setSites] = useState<HostSummary[] | null>(null);
+  useEffect(() => {
+    let alive = true;
+    const show = () =>
+      void readActivity(id).then(
+        (summary) => alive && setSites(summary),
+        (error: unknown) => console.error(error),
+      );
+    show();
+    const stop = onStorageChange((key) => {
+      if (key === KEYS.pluginNetwork(id)) show();
+    });
+    return () => {
+      alive = false;
+      stop();
+    };
+  }, [id]);
+  if (!sites) return null;
+  const { language } = locale();
+  const number = new Intl.NumberFormat(language);
+  const time = new Intl.DateTimeFormat(language, { dateStyle: 'medium', timeStyle: 'short' });
+  return (
+    <section class="sites" aria-labelledby={`sites-${id}`}>
+      <h4 id={`sites-${id}`}>{t('plugin.sites')}</h4>
+      {sites.length === 0 ? (
+        <p class="hint">{t('plugin.sitesNone')}</p>
+      ) : (
+        <ul>
+          {sites.map(({ host, sent, refused, last }) => (
+            <li key={host}>
+              <bdi>{host}</bdi>
+              <small>
+                {[
+                  sent > 0 && t('plugin.sitesSent', { count: number.format(sent) }),
+                  refused > 0 && t('plugin.sitesRefused', { count: number.format(refused) }),
+                  t('plugin.sitesLast', { time: time.format(last) }),
+                ]
+                  .filter(Boolean)
+                  .join(' ')}
+              </small>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
   );
 }
 
