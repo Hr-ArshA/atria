@@ -7,9 +7,9 @@
 export const TEXT_LIMIT = 300;
 
 const STYLE = `
-  #root { padding: 3px; }
+  #root { position: relative; padding: 3px; }
   [hidden] { display: none !important; }
-  form input, li {
+  form input, li, .leaving {
     border-radius: var(--atria-radius);
     background: var(--atria-surface);
   }
@@ -18,17 +18,21 @@ const STYLE = `
   }
   ::placeholder { color: var(--atria-ink-soft); opacity: 1; }
   ul { display: grid; gap: 4px; margin: 4px 0 0; padding: 0; list-style: none; }
-  li {
+  li, .leaving {
     display: flex; align-items: center; gap: 2px; min-height: 40px; padding-inline: 2px 4px;
     touch-action: none;
   }
-  li.dragged { position: relative; z-index: 1; box-shadow: 0 8px 20px -10px rgb(20 14 50 / 0.5); }
-  li input[type=checkbox] { flex: none; width: 18px; height: 18px; margin: 0 6px; accent-color: var(--atria-accent); }
-  li input[type=text] {
+  /* The others make room for a task that is dragged. */
+  li { transition: translate var(--atria-duration) var(--atria-ease); }
+  /* A removed task, fading out where it was. */
+  .leaving { position: absolute; margin: 0; pointer-events: none; }
+  li.dragged { position: relative; z-index: 1; transition: none; box-shadow: 0 8px 20px -10px rgb(20 14 50 / 0.5); }
+  :is(li, .leaving) input[type=checkbox] { flex: none; width: 18px; height: 18px; margin: 0 6px; accent-color: var(--atria-accent); }
+  :is(li, .leaving) input[type=text] {
     flex: 1; min-width: 0; height: 32px; padding: 0 4px; border: 0;
     border-radius: var(--atria-radius-inner); background: none;
   }
-  li.done input[type=text] { color: var(--atria-ink-soft); text-decoration: line-through; }
+  :is(li, .leaving).done input[type=text] { color: var(--atria-ink-soft); text-decoration: line-through; }
   button {
     display: grid; place-items: center; flex: none; padding: 0; border: 0;
     border-radius: var(--atria-radius-inner); background: none; color: var(--atria-ink-soft);
@@ -212,18 +216,22 @@ export default {
     };
     flush = () => writing ?? (unsaved ? save() : Promise.resolve());
 
-    /** Changes the list, shows it and saves it. */
+    /** Changes the list, shows it and saves it. Only a change the user made moves anything. */
     const change = (/** @type {Task[]} */ next) => {
       if (next === tasks) return;
       tasks = next;
-      render();
+      render({ animate: true });
       void save();
     };
 
     const nameOf = (/** @type {Task} */ task) => task.text || texts.text;
 
-    /** Builds the list again, and gives the focus back to the same part of the same task. */
-    const render = () => {
+    /**
+     * Builds the list again, and gives the focus back to the same part of the same task. Animated,
+     * the tasks slide from where they were, new ones fade in and removed ones fade out.
+     */
+    const render = ({ animate = false } = {}) => {
+      const before = animate && moves() ? where() : null;
       const active = /** @type {HTMLElement | null} */ (document.activeElement);
       const focusId = active?.closest('li')?.dataset.id;
       const focusPart = active?.dataset.part;
@@ -237,6 +245,58 @@ export default {
       if (focusId && focusPart) {
         const selector = `li[data-id="${CSS.escape(focusId)}"] [data-part="${focusPart}"]`;
         list.querySelector(/** @type {'input'} */ (selector))?.focus();
+      }
+      if (before) slide(before);
+    };
+
+    /** Each task shown, with where it is now. */
+    const where = () =>
+      new Map(
+        [...list.children].map((li) => [
+          /** @type {HTMLElement} */ (li).dataset.id ?? '',
+          { li: /** @type {HTMLElement} */ (li), rect: li.getBoundingClientRect() },
+        ]),
+      );
+
+    /** @param {Map<string, { li: HTMLElement, rect: DOMRect }>} before */
+    const slide = (before) => {
+      const { duration, easing } = timing();
+      const shown = new Set();
+      for (const li of /** @type {HTMLElement[]} */ ([...list.children])) {
+        const id = li.dataset.id ?? '';
+        shown.add(id);
+        const was = before.get(id);
+        if (!was) {
+          li.animate([{ opacity: 0, transform: 'translateY(-6px)' }, {}], {
+            duration: duration * APPEAR,
+            easing,
+          });
+          continue;
+        }
+        const by = was.rect.top - li.getBoundingClientRect().top;
+        if (Math.abs(by) >= 1) {
+          li.animate([{ transform: `translateY(${by}px)` }, {}], { duration, easing });
+        }
+      }
+      const origin = root.getBoundingClientRect();
+      for (const [id, { li, rect }] of before) {
+        if (shown.has(id) || rect.height === 0) continue;
+        // Out of the list, so nothing counts it as a task while it fades.
+        const leaving = document.createElement('div');
+        leaving.className = `${li.className} leaving`;
+        leaving.setAttribute('aria-hidden', 'true');
+        leaving.inert = true;
+        leaving.append(...li.childNodes);
+        Object.assign(leaving.style, {
+          top: `${rect.top - origin.top}px`,
+          left: `${rect.left - origin.left}px`,
+          width: `${rect.width}px`,
+          translate: '',
+        });
+        root.append(leaving);
+        leaving
+          .animate([{}, { opacity: 0 }], { duration, easing })
+          .finished.finally(() => leaving.remove());
       }
     };
 
@@ -335,6 +395,8 @@ export default {
       });
       const from = items.indexOf(li);
       const start = event.clientY;
+      // How far the others move to make room: the height of the task and the space after it.
+      const room = li.getBoundingClientRect().height + parseFloat(getComputedStyle(list).rowGap);
       let to = from;
       dragging = true;
       li.classList.add('dragged');
@@ -343,14 +405,25 @@ export default {
         li.style.translate = `0 ${offset}px`;
         const middle = (middles[from] ?? 0) + offset;
         to = middles.filter((each, index) => index !== from && each < middle).length;
+        items.forEach((each, index) => {
+          if (each === li) return;
+          const shift =
+            from < to && index > from && index <= to
+              ? -room
+              : to < from && index >= to && index < from
+                ? room
+                : 0;
+          /** @type {HTMLElement} */ (each).style.translate = shift ? `0 ${shift}px` : '';
+        });
       };
       const onEnd = (/** @type {Event} */ end) => {
         handle.removeEventListener('pointermove', onMove);
         for (const name of ENDS) handle.removeEventListener(name, onEnd);
         dragging = false;
+        // Built again from where each task is now, the dropped one slides into its place.
+        if (end.type === 'pointerup' && to !== from) return change(moveTask(tasks, task.id, to));
         li.classList.remove('dragged');
-        li.style.translate = '';
-        if (end.type === 'pointerup' && to !== from) change(moveTask(tasks, task.id, to));
+        for (const each of items) /** @type {HTMLElement} */ (each).style.translate = '';
       };
       handle.setPointerCapture(event.pointerId);
       handle.addEventListener('pointermove', onMove);
@@ -376,7 +449,7 @@ export default {
       tasks = asTasks(value);
       render();
     });
-    atria.on('settings', render);
+    atria.on('settings', () => render());
     render();
   },
 
@@ -384,3 +457,18 @@ export default {
 };
 
 const ENDS = ['pointerup', 'pointercancel', 'lostpointercapture'];
+
+/** Something that appears takes longer than a change of state, as on the page: 240 ms to 160. */
+const APPEAR = 1.5;
+
+/** Whether things may move: not when the system asks for reduced motion. */
+const moves = () => !matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/** The page's duration and curve for a change of state, which plugins get as variables. */
+function timing() {
+  const style = getComputedStyle(document.documentElement);
+  const value = style.getPropertyValue('--atria-duration').trim();
+  const duration = value.endsWith('ms') ? parseFloat(value) : parseFloat(value) * 1000;
+  const easing = style.getPropertyValue('--atria-ease').trim() || 'ease-out';
+  return { duration: Number.isFinite(duration) ? duration : 160, easing };
+}

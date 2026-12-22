@@ -1,6 +1,6 @@
 /**
  * The included Tasks plugin: adding, ticking, editing, reordering with the keyboard and the pointer,
- * removing and clearing, kept across reloads and in step between tabs.
+ * removing and clearing, kept across reloads and in step between tabs, and how changes move.
  */
 import assert from 'node:assert/strict';
 import { mkdtemp, rm } from 'node:fs/promises';
@@ -63,6 +63,11 @@ async function waitForShown(frame: FrameLocator, expected: string[]) {
     await page.waitForTimeout(20);
   }
 }
+/** Waits until the tasks have finished sliding, before measuring where they are. */
+const settled = (frame: FrameLocator) =>
+  frame.locator('html').evaluate(async () => {
+    await Promise.all(document.getAnimations().map(({ finished }) => finished));
+  });
 const stored = (tab: Page) =>
   tab.evaluate(async () => {
     const { 'plugin-data:tasks': data } = await chrome.storage.local.get('plugin-data:tasks');
@@ -128,6 +133,7 @@ test('tasks are reordered with the keyboard and with the pointer', async () => {
   // The focus stays with the task, so it can be moved on.
   assert.equal(await frame.locator(':focus').getAttribute('aria-label'), 'Move Pay the rent');
 
+  await settled(frame);
   const from = (await frame
     .getByRole('button', { name: 'Move Pay the rent', exact: true })
     .boundingBox())!;
@@ -171,6 +177,58 @@ test('done tasks can be hidden', async () => {
     chrome.storage.local.set({ 'plugin-config:tasks': { hideDone: false } }),
   );
   await waitForShown(tasksIn(page), ['Pay the rent', 'Book a table ✓']);
+});
+
+test('changes move smoothly, and nothing moves with reduced motion', async () => {
+  const frame = tasksIn(page);
+  // Each animation the plugin starts, named after its task; "leaving" for a removed one.
+  await frame.locator('html').evaluate(() => {
+    const moved: string[] = [];
+    Object.assign(window, { moved });
+    const animate = Element.prototype.animate;
+    Element.prototype.animate = function (...args) {
+      const text = this.querySelector<HTMLInputElement>('input[type=text]')?.value ?? '';
+      moved.push(this.classList.contains('leaving') ? `leaving ${text}` : text);
+      return animate.apply(this, args);
+    };
+  });
+  const moved = () =>
+    frame.locator('html').evaluate(() => {
+      const { moved } = window as unknown as { moved: string[] };
+      return moved.splice(0).sort();
+    });
+  const field = frame.getByRole('textbox', { name: 'Add a task' });
+
+  await field.fill('Buy bread');
+  await field.press('Enter');
+  await waitForShown(frame, ['Pay the rent', 'Buy bread', 'Book a table ✓']);
+  // The new task fades in; the done one below it slides down to make room.
+  assert.deepEqual(await moved(), ['Book a table', 'Buy bread']);
+
+  await frame.getByRole('checkbox', { name: 'Done: Pay the rent' }).check();
+  await waitForShown(frame, ['Buy bread', 'Book a table ✓', 'Pay the rent ✓']);
+  assert.deepEqual(await moved(), ['Book a table', 'Buy bread', 'Pay the rent']);
+  await frame.getByRole('checkbox', { name: 'Done: Pay the rent' }).uncheck();
+  await waitForShown(frame, ['Buy bread', 'Pay the rent', 'Book a table ✓']);
+  await moved();
+
+  await frame.locator('li').first().hover();
+  await frame.getByRole('button', { name: 'Remove Buy bread' }).click();
+  await waitForShown(frame, ['Pay the rent', 'Book a table ✓']);
+  assert.deepEqual(await moved(), ['Book a table', 'Pay the rent', 'leaving Buy bread']);
+  // Gone once it has faded.
+  await frame.locator('.leaving').waitFor({ state: 'detached' });
+
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await field.fill('Quietly');
+  await field.press('Enter');
+  await waitForShown(frame, ['Pay the rent', 'Quietly', 'Book a table ✓']);
+  await frame.locator('li').nth(1).hover();
+  await frame.getByRole('button', { name: 'Remove Quietly' }).click();
+  await waitForShown(frame, ['Pay the rent', 'Book a table ✓']);
+  assert.deepEqual(await moved(), []);
+  assert.equal(await frame.locator('.leaving').count(), 0);
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
 });
 
 test('in Persian the list is right to left and translated', async () => {
