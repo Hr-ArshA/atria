@@ -29,7 +29,7 @@
 
 :root {
   --ground-ink: #25213b;
-  --ground-ink-soft: #47425f;
+  --ground-ink-soft: #423d59;
   --ground-surface: rgb(255 255 255 / 0.55);
   --ground-line: rgb(37 33 59 / 0.22);
   --ground-accent: #3c4fa8;
@@ -37,10 +37,10 @@
 }
 :root[data-ground='dark'] {
   --ground-ink: #f4f2fb;
-  --ground-ink-soft: #cfcae2;
+  --ground-ink-soft: #d9d5ea;
   --ground-surface: rgb(20 16 40 / 0.45);
   --ground-line: rgb(244 242 251 / 0.24);
-  --ground-accent: #c0caff;
+  --ground-accent: #ccd4ff;
   --ground-on-accent: #1c1838;
 }
 
@@ -113,15 +113,15 @@
   --wall-left: #201b38;
   --spill: 22%;
   --sky-high: #34598c;
-  --sky-low: #6f93b8;
+  --sky-low: #3f6184;
 }
 :root[data-scheme='dark'][data-phase='dawn'] {
   --sky-high: #3d4785;
-  --sky-low: #a1758f;
+  --sky-low: #7a516a;
 }
 :root[data-scheme='dark'][data-phase='dusk'] {
   --sky-high: #3b3a7c;
-  --sky-low: #9a5f7c;
+  --sky-low: #854c69;
 }
 :root[data-scheme='dark'][data-phase='night'] {
   --sky-high: #121a42;

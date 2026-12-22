@@ -65,3 +65,61 @@ test('every plugin color that the page passes on is defined for both grounds', (
     assert.match(sandbox, new RegExp(`colors\\.${key}\\)`), `${key} reaches the plugin's CSS`);
   }
 });
+
+/** WCAG contrast between two #rrggbb colors. */
+function contrast(a: string, b: string): number {
+  const luminance = (hex: string) => {
+    const [r, g, bl] = [1, 3, 5].map((start) => {
+      const c = parseInt(hex.slice(start, start + 2), 16) / 255;
+      return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+    });
+    return 0.2126 * r! + 0.7152 * g! + 0.0722 * bl!;
+  };
+  const [high, low] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+  return (high! + 0.05) / (low! + 0.05);
+}
+
+test('ground ink, soft ink and accent are readable on every color of the default sky', () => {
+  const tokens = readFileSync('src/ui/tokens.css', 'utf8');
+  // Each rule of tokens.css, by its selector.
+  const rules = [...tokens.matchAll(/([^{}]+)\{([^}]*)\}/g)].map(([, selector, body]) => ({
+    selector: selector!.replace(/\/\*[\s\S]*?\*\//g, '').trim(),
+    values: Object.fromEntries(
+      [...body!.matchAll(/--([\w-]+):\s*(#[0-9a-f]{6})/gi)].map(([, name, value]) => [
+        name!,
+        value!.toLowerCase(),
+      ]),
+    ),
+  }));
+  const SKY = /^--(wall|sky)-/;
+  let checked = 0;
+  for (const scheme of ['light', 'dark'] as const) {
+    // The default background has no luminance of its own, so the ground follows the theme.
+    const ground = rules.find((rule) =>
+      scheme === 'light'
+        ? rule.selector === ':root' && rule.values['ground-ink']
+        : rule.selector === ":root[data-ground='dark']",
+    )!.values;
+    const skies = rules.filter((rule) =>
+      scheme === 'light'
+        ? !rule.selector.includes('dark')
+        : rule.selector.includes("data-scheme='dark'"),
+    );
+    for (const { selector, values } of skies)
+      for (const [name, color] of Object.entries(values)) {
+        if (!SKY.test(`--${name}`)) continue;
+        const at = `${selector} --${name} ${color}`;
+        for (const [token, needed] of [
+          ['ground-ink', 4.5],
+          ['ground-ink-soft', 4.5],
+          ['ground-accent', 3],
+        ] as const) {
+          const measured = contrast(ground[token]!, color);
+          assert.ok(measured >= needed, `${token} on ${at}: ${measured.toFixed(2)} < ${needed}`);
+        }
+        checked++;
+      }
+  }
+  // Four walls and two sky colors in each theme, and two more for each other time of day.
+  assert.equal(checked, 24);
+});
