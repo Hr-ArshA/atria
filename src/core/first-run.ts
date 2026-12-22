@@ -10,7 +10,11 @@ export function markFirstRun(): Promise<boolean> {
   return navigator.locks.request(`atria:${KEYS.settings}`, async () => {
     const everything: Record<string, unknown> = await chrome.storage.local.get(null);
     if (Object.keys(everything).length > 0) return false;
-    await chrome.storage.local.set({ [KEYS.settings]: { ...DEFAULT_SETTINGS, welcome: true } });
+    // What is new is for people who updated; a new install has seen this version already.
+    const seenVersion = chrome.runtime.getManifest().version;
+    await chrome.storage.local.set({
+      [KEYS.settings]: { ...DEFAULT_SETTINGS, welcome: true, seenVersion },
+    });
     return true;
   });
 }

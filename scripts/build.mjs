@@ -1,6 +1,7 @@
 // Builds the extension into dist/<target>.
 //   node scripts/build.mjs [--target=chromium|firefox|e2e] [--store] [--out=dist] [--watch]
 // --store builds the edition for the extension stores, see src/edition.d.ts.
+// --version, for tests only, replaces the version from package.json, as after an update.
 import { cp, mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { parseArgs } from 'node:util';
 import * as esbuild from 'esbuild';
@@ -12,6 +13,7 @@ const { values } = parseArgs({
     store: { type: 'boolean', default: false },
     out: { type: 'string', default: 'dist' },
     watch: { type: 'boolean' },
+    version: { type: 'string' },
   },
 });
 const { target, store, watch, out: outRoot } = values;
@@ -34,7 +36,7 @@ const plugins = store
   : folders;
 
 async function writeStaticFiles() {
-  const { version } = await readJson('package.json');
+  const version = values.version ?? (await readJson('package.json')).version;
   const manifest = { ...(await readJson('src/manifest.json')), version };
 
   if (target === 'firefox') {

@@ -8,6 +8,8 @@ import { SearchBar } from './SearchBar.tsx';
 import { SettingsPanel, type Tab } from './settings/SettingsPanel.tsx';
 import { SettingsIcon } from './icons.tsx';
 import { Welcome } from './Welcome.tsx';
+import { WhatsNew } from './WhatsNew.tsx';
+import { currentVersion, newsFor } from '../core/news.ts';
 import { WidgetMenu } from './WidgetMenu.tsx';
 
 interface OpenMenu {
@@ -52,7 +54,25 @@ export function App() {
     () => void changeSettings((current) => ({ ...current, welcome: false })),
     [changeSettings],
   );
-  useEffect(() => void markFirstRun().catch(console.error), []);
+  // Until this answers, empty storage reads as an update from an old version.
+  const [firstRun, setFirstRun] = useState<boolean | null>(null);
+  useEffect(() => void markFirstRun().then(setFirstRun, console.error), []);
+  const news =
+    settings && firstRun === false && !welcome
+      ? newsFor(settings.seenVersion, currentVersion())
+      : null;
+  const closeNews = useCallback(
+    () => void changeSettings((current) => ({ ...current, seenVersion: currentVersion() })),
+    [changeSettings],
+  );
+  useEffect(() => {
+    if (!news) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape' && !document.querySelector('dialog[open]')) closeNews();
+    };
+    document.addEventListener('keydown', onKeyDown);
+    return () => document.removeEventListener('keydown', onKeyDown);
+  }, [news, closeNews]);
   // Once there is a plugin, the page is no longer new, in this tab or another.
   useEffect(() => {
     if (welcome && installed.length > 0) closeWelcome();
@@ -112,6 +132,7 @@ export function App() {
         <div class="slot slot-bottom-left" data-slot="bottom-left" />
         <div class="slot slot-bottom-right" data-slot="bottom-right" />
       </main>
+      {news && !arranging && !panelOpen && <WhatsNew version={news} onClose={closeNews} />}
       <button
         type="button"
         class="settings-button"

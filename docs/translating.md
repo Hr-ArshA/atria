@@ -33,7 +33,7 @@ interface around without further work.
 Each one has its own translations, because a plugin cannot use Atria's:
 
 - `plugins/*/plugin.json`: the name, the description and the settings, under `locales`.
-- `plugins/bookmarks/main.js` and `plugins/quick-notes/main.js`: the few texts in `TEXTS` at the top.
+- `plugins/*/main.js`, where a plugin shows text of its own: the texts in `TEXTS` near the top.
 
 ## Style
 

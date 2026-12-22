@@ -40,6 +40,11 @@ export interface Settings {
   interface: { quietSettingsButton: boolean };
   /** Shown on a new install until it is closed or a plugin is added. Never after an update. */
   welcome: boolean;
+  /**
+   * The version whose notes were last closed, or the one first installed. Empty for an update from a
+   * version before this was stored. See `newsFor`.
+   */
+  seenVersion: string;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -60,6 +65,7 @@ export const DEFAULT_SETTINGS: Settings = {
   },
   interface: { quietSettingsButton: false },
   welcome: false,
+  seenVersion: '',
 };
 
 type Raw = Record<string, unknown>;
@@ -126,5 +132,6 @@ export function normalizeSettings(stored: unknown): Settings {
       quietSettingsButton: asBoolean(ui.quietSettingsButton, d.interface.quietSettingsButton),
     },
     welcome: asBoolean(raw.welcome, d.welcome),
+    seenVersion: /^\d+\.\d+\.\d+$/.test(String(raw.seenVersion)) ? String(raw.seenVersion) : '',
   };
 }

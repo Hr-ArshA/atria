@@ -9,6 +9,8 @@ beforeEach(() => stored.clear());
 test('a new install asks for the welcome once, for every tab', async () => {
   assert.equal(await markFirstRun(), true);
   assert.equal(normalizeSettings(stored.get('settings')).welcome, true);
+  // What is new is for updates: a new install has seen this version.
+  assert.equal(normalizeSettings(stored.get('settings')).seenVersion, '0.4.0');
   // A second tab finds the setting and leaves it to the first.
   assert.equal(await markFirstRun(), false);
 });

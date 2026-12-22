@@ -414,6 +414,39 @@ label {
   gap: 8px;
   margin-top: 16px;
 }
+/* What a new version brings, just above the settings button, and narrow enough to stay clear of
+   the search bar in a window 1200 pixels wide. */
+.whats-new {
+  position: fixed;
+  z-index: 2;
+  right: 20px;
+  bottom: 76px;
+  width: min(300px, calc(100vw - 40px));
+  padding: 14px 18px 18px;
+  border-radius: var(--radius);
+  background: color-mix(in srgb, var(--surface) 94%, transparent);
+  box-shadow: var(--shadow-float);
+  color: var(--ink);
+  font-size: var(--text-small);
+  animation: appear var(--duration-appear) var(--ease);
+}
+.whats-new h2 {
+  margin: 0;
+  font-size: var(--text-large);
+  font-weight: 400;
+}
+.whats-new ul {
+  display: grid;
+  gap: 4px;
+  margin: 8px 0 0;
+  padding-inline-start: 16px;
+}
+.whats-new .actions {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-top: 14px;
+}
 /* Where a widget was when its plugin stopped. Calm, but clear that something is wrong. */
 .plugin-failed {
   max-width: 100%;

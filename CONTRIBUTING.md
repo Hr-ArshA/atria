@@ -39,6 +39,11 @@ CI runs the same checks on every push and pull request, and keeps the built pack
 
 If the interface looks different now, run `npm run screenshots` and commit the new pictures.
 
+If people would notice the release, tell them once after the update: add `news.<x.y.z>` to
+`src/locales/en.json`, one line for each of up to five short items, and its translations to the other
+locale files. A release without it shows nothing, and a first install never does. Its GitHub release is
+linked as all changes.
+
 `e2e/data-upgrade.e2e.ts` starts this version on top of what earlier releases stored, so an update
 never loses anyone's setup. After a release that changes what Atria stores, record it with
 `e2e/upgrade-fixture.ts` as its comment describes, and commit the file it writes.

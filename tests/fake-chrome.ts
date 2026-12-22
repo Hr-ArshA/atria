@@ -21,5 +21,6 @@ const fake = {
     onChanged: { addListener: () => {}, removeListener: () => {} },
   },
   permissions: { remove: async (value: unknown) => removedPermissions.push(value) },
+  runtime: { getManifest: () => ({ version: '0.4.0' }) },
 };
 Object.assign(globalThis, { chrome: fake });
