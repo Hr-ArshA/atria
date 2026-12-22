@@ -1136,8 +1136,20 @@ test('the language can be changed and turns the interface around', async () => {
     return [x, y, width].map(Math.round);
   };
   const PLACES = ['.search', '.settings-button', 'iframe[data-plugin=quick-notes].is-visible'];
+  // Widgets tell the page their height after they appear, and the corners are laid out by height,
+  // so the places are read once they stop moving.
+  const settled = async () => {
+    let last = JSON.stringify(await Promise.all(PLACES.map(place)));
+    for (let i = 0; i < 50; i++) {
+      await page.waitForTimeout(100);
+      const now = JSON.stringify(await Promise.all(PLACES.map(place)));
+      if (now === last) return JSON.parse(now) as number[][];
+      last = now;
+    }
+    throw new Error(`the page kept moving: ${last}`);
+  };
   await page.locator(PLACES[2]!).waitFor();
-  const before = await Promise.all(PLACES.map(place));
+  const before = await settled();
 
   await page.getByRole('tab', { name: 'Appearance', exact: true }).click();
   await page.getByLabel('Language').selectOption({ label: 'فارسی' });
@@ -1147,7 +1159,7 @@ test('the language can be changed and turns the interface around', async () => {
   const clock = page.frameLocator('iframe[data-plugin=clock]');
   await clock.getByText(/[۰-۹]:[۰-۹]{2}/).waitFor();
   await page.frameLocator('iframe[data-plugin=quick-notes]').getByPlaceholder('یادداشتی').waitFor();
-  assert.deepEqual(await Promise.all(PLACES.map(place)), before, 'the page keeps its layout');
+  assert.deepEqual(await settled(), before, 'the page keeps its layout');
 
   const open = (name: string) => page.getByRole('tab', { name, exact: true }).click();
   await shoot(page, '14-fa-appearance');
