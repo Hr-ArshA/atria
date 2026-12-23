@@ -1,5 +1,8 @@
 # Contributing
 
+Everyone taking part follows the [code of conduct](CODE_OF_CONDUCT.md). Anything that shows on the
+page also follows the [accessibility](ACCESSIBILITY.md) aims.
+
 You need Node.js 24 or later, Chromium, Google Chrome or Microsoft Edge 126 or later, and Firefox 154
 or later. For the browser tests, install Playwright's Chromium with `npx playwright-core install
 chromium`, or set `CHROMIUM_PATH` to another compatible executable (the default is
