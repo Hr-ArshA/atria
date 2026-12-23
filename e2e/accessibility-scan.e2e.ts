@@ -158,6 +158,31 @@ after(async () => {
   await rm(profile, { recursive: true, force: true });
 });
 
+const COMPACT = ['quick-notes', 'calendar', 'tasks', 'weather', 'focus-timer'];
+
+/** Turns the compact view of every widget that has one on or off, and waits until all show it. */
+async function setCompact(on: boolean) {
+  await page.evaluate(
+    async ({ ids, on }) => {
+      const { plugins = [] } = (await chrome.storage.local.get('plugins')) as {
+        plugins?: Array<Record<string, unknown>>;
+      };
+      await chrome.storage.local.set({
+        plugins: plugins.map(({ compact: _compact, ...plugin }) =>
+          on && ids.includes(plugin.id as string) ? { ...plugin, compact: true } : plugin,
+        ),
+      });
+    },
+    { ids: COMPACT, on },
+  );
+  for (const id of COMPACT) {
+    await page
+      .frameLocator(`iframe[data-plugin=${id}]`)
+      .locator(`:root[data-compact=${on}]`)
+      .waitFor({ state: 'attached' });
+  }
+}
+
 for (const language of ['en', 'fa'] as const) {
   for (const theme of ['light', 'dark'] as const) {
     test(`no accessibility problems in ${language === 'en' ? 'English' : 'Persian'}, ${theme}`, async () => {
@@ -182,6 +207,15 @@ for (const language of ['en', 'fa'] as const) {
         await page.locator(`iframe[data-plugin=${id}].is-visible`).waitFor();
       }
       const problems = await scan('page');
+
+      // The compact views, and the widget menu that turns them off again.
+      await setCompact(true);
+      problems.push(...(await scan('page, compact')));
+      await page.locator('.widget[data-widget=calendar] .widget-menu-button').click();
+      await page.locator('.widget-menu').waitFor();
+      problems.push(...(await scan('widget menu')));
+      await page.keyboard.press('Escape');
+      await setCompact(false);
 
       await page.locator('.settings-button').click();
       for (const tab of TABS) {
