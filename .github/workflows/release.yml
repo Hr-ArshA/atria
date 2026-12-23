@@ -1,7 +1,8 @@
 name: Release
 
-# A pushed version tag is tested, built and published as a GitHub release.
-# Run it by hand to publish the release of a tag that already exists.
+# A pushed version tag is tested, built and published as a GitHub pre-release, and goes to no store.
+# Run it by hand with a tag that already exists to publish its pre-release, and with stores ticked
+# to make it the latest release and submit it to the extension stores.
 
 on:
   push:
@@ -11,6 +12,10 @@ on:
       tag:
         description: 'Existing version tag, e.g. v0.1.0'
         required: true
+      stores:
+        description: 'Make it the latest release and submit it to the extension stores'
+        type: boolean
+        default: false
 
 permissions: {}
 
@@ -27,7 +32,7 @@ jobs:
     env:
       TAG: ${{ inputs.tag || github.ref_name }}
     steps:
-      # Browsers only accept plain numbers as an extension version, so there are no pre-releases.
+      # Browsers only accept plain numbers as an extension version, so a pre-release has one too.
       - name: Check the tag
         run: |
           [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::'$TAG' is not a version tag"; exit 1; }
@@ -57,6 +62,7 @@ jobs:
       contents: write
     env:
       TAG: ${{ inputs.tag || github.ref_name }}
+      STORES: ${{ inputs.stores == true }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -86,13 +92,17 @@ jobs:
             echo "for uploading to the extension stores."
           } > "$RUNNER_TEMP/notes.md"
           gh release view "$TAG" >/dev/null 2>&1 ||
-            gh release create "$TAG" --verify-tag --title "$TAG" --notes-file "$RUNNER_TEMP/notes.md"
+            gh release create "$TAG" --verify-tag --prerelease --title "$TAG" --notes-file "$RUNNER_TEMP/notes.md"
           gh release upload "$TAG" packages/* --clobber
+          if [ "$STORES" = true ]; then
+            gh release edit "$TAG" --prerelease=false --latest
+          fi
 
-  # Off until the repository variable PUBLISH_FIREFOX is 'true'. See CONTRIBUTING.md.
+  # Only when run by hand with stores, and the repository variable PUBLISH_FIREFOX is 'true'.
+  # See CONTRIBUTING.md.
   firefox-store:
     needs: publish
-    if: vars.PUBLISH_FIREFOX == 'true'
+    if: inputs.stores && vars.PUBLISH_FIREFOX == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     environment: addons.mozilla.org
@@ -121,10 +131,11 @@ jobs:
           node scripts/publish-firefox.mjs \
             "packages/atria-$version-firefox-store.zip" "packages/atria-$version-source.zip"
 
-  # Off until the repository variable PUBLISH_CHROME is 'true'. See CONTRIBUTING.md.
+  # Only when run by hand with stores, and the repository variable PUBLISH_CHROME is 'true'.
+  # See CONTRIBUTING.md.
   chrome-store:
     needs: publish
-    if: vars.PUBLISH_CHROME == 'true'
+    if: inputs.stores && vars.PUBLISH_CHROME == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     environment: chromewebstore.google.com
@@ -153,10 +164,11 @@ jobs:
           version="$(jq -r .version package.json)"
           node scripts/publish-chrome.mjs "packages/atria-$version-chromium-store.zip"
 
-  # Off until the repository variable PUBLISH_EDGE is 'true'. See CONTRIBUTING.md.
+  # Only when run by hand with stores, and the repository variable PUBLISH_EDGE is 'true'.
+  # See CONTRIBUTING.md.
   edge-store:
     needs: publish
-    if: vars.PUBLISH_EDGE == 'true'
+    if: inputs.stores && vars.PUBLISH_EDGE == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     environment: microsoftedge.microsoft.com

@@ -66,11 +66,13 @@ never loses anyone's setup. After a release that changes what Atria stores, reco
 
 To release, set the new version with `npm version <x.y.z> --no-git-tag-version`, commit it, then push
 a tag `v<x.y.z>` on that commit. The release workflow stops if the tag and `package.json` disagree,
-runs all checks again and publishes the packages it tested. Versions are plain `x.y.z` because browsers
-accept nothing else.
+runs all checks again and publishes the packages it tested as a pre-release. Versions are plain
+`x.y.z` because browsers accept nothing else.
 
-For the extension stores, upload the `-store` packages of that release and follow
-[store/listing.md](store/listing.md).
+A tag never reaches the extension stores. When a version should, run the release workflow by hand
+with its tag and tick stores: it makes that release the latest one and submits it to each store whose
+`PUBLISH_` variable below is `true`. Without them, upload the `-store` packages of that release and
+follow [store/listing.md](store/listing.md).
 
 The release workflow can submit new versions to addons.mozilla.org by itself. The first version has to
 be submitted by hand. After that, store an [API key](https://addons.mozilla.org/developers/addon/api/key/)
