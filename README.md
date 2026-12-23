@@ -34,10 +34,16 @@ its sky changes with the time of day.
 
 ## Install
 
+<a href="https://chromewebstore.google.com/detail/atria/hplogaoampnoipmmpfgkpdbedaakikaf"><img src="docs/badges/chrome-web-store.png" alt="Available in the Chrome Web Store" height="58"></a>
+&nbsp;&nbsp;
 <a href="https://microsoftedge.microsoft.com/addons/detail/atria/loekclapjolniakmcmkiilbdgeklcdaj"><img src="docs/badges/microsoft-edge.png" alt="Get it from Microsoft Edge" height="58"></a>
 
-**Microsoft Edge:** install Atria from [Microsoft Edge Add-ons](https://microsoftedge.microsoft.com/addons/detail/atria/loekclapjolniakmcmkiilbdgeklcdaj). The Chrome Web Store and
-Firefox Add-ons are coming soon.
+**Chrome, Brave and other Chromium browsers:** install Atria from the
+[Chrome Web Store](https://chromewebstore.google.com/detail/atria/hplogaoampnoipmmpfgkpdbedaakikaf).
+
+**Microsoft Edge:** install Atria from [Microsoft Edge Add-ons](https://microsoftedge.microsoft.com/addons/detail/atria/loekclapjolniakmcmkiilbdgeklcdaj).
+
+**Firefox:** coming soon to Firefox Add-ons. Until then, build it as below.
 
 **Arch Linux:** install [`firefox-extension-atria`](https://aur.archlinux.org/packages/firefox-extension-atria)
 or [`chromium-extension-atria`](https://aur.archlinux.org/packages/chromium-extension-atria) from the AUR.
@@ -61,7 +67,8 @@ Add-on** and select `dist/firefox/manifest.json`. Firefox removes temporary add-
 Chrome, Chromium and Brave show a footer with the extension's name on new tab pages. To hide it,
 right-click it and choose **Hide footer on new tab page**.
 
-`npm run build:store` builds the edition for the extension stores, the one in Microsoft Edge Add-ons.
+`npm run build:store` builds the edition for the extension stores, the one in the Chrome Web Store and
+Microsoft Edge Add-ons.
 Because of their rules, it runs only the included plugins and always searches with your browser's
 default engine.
 
