@@ -34,11 +34,16 @@ its sky changes with the time of day.
 
 ## Install
 
+<a href="https://microsoftedge.microsoft.com/addons/detail/atria/loekclapjolniakmcmkiilbdgeklcdaj"><img src="docs/badges/microsoft-edge.png" alt="Get it from Microsoft Edge" height="58"></a>
+
+**Microsoft Edge:** install Atria from [Microsoft Edge Add-ons](https://microsoftedge.microsoft.com/addons/detail/atria/loekclapjolniakmcmkiilbdgeklcdaj). The Chrome Web Store and
+Firefox Add-ons are coming soon.
+
 **Arch Linux:** install [`firefox-extension-atria`](https://aur.archlinux.org/packages/firefox-extension-atria)
 or [`chromium-extension-atria`](https://aur.archlinux.org/packages/chromium-extension-atria) from the AUR.
 The second one is for Google Chrome and Brave too.
 
-**Everywhere else:** Atria is not in the extension stores yet. Build it first; this needs Node.js 24 or
+**Everywhere else:** until Atria is in your browser's store, build it first; this needs Node.js 24 or
 later.
 
 ```sh
@@ -56,8 +61,9 @@ Add-on** and select `dist/firefox/manifest.json`. Firefox removes temporary add-
 Chrome, Chromium and Brave show a footer with the extension's name on new tab pages. To hide it,
 right-click it and choose **Hide footer on new tab page**.
 
-`npm run build:store` builds the edition for the extension stores. Because of their rules, it runs only
-the included plugins and always searches with your browser's default engine.
+`npm run build:store` builds the edition for the extension stores, the one in Microsoft Edge Add-ons.
+Because of their rules, it runs only the included plugins and always searches with your browser's
+default engine.
 
 ## Develop
 
