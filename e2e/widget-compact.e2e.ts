@@ -22,19 +22,46 @@ before(async () => {
     viewport: { width: 1200, height: 800 },
     colorScheme: 'light',
   });
+  // Weather never reaches the real service; it shows what is stored below.
+  await context.route(/^https:\/\/(api|geocoding-api)\.open-meteo\.com\//, (route) =>
+    route.fulfill({ status: 503, body: 'Unavailable' }),
+  );
   page = await context.newPage();
   page.on('pageerror', (error) => errors.push(String(error)));
   await page.goto('chrome://newtab/');
+  await page.evaluate(() =>
+    chrome.storage.local.set({
+      'plugin-data:tasks': { tasks: [{ id: 'a', text: 'Water the plants', done: false }] },
+      'plugin-data:weather': {
+        city: { name: 'Tehran', region: 'Iran', latitude: 35.69, longitude: 51.42 },
+        weather: {
+          key: '35.69,51.42,celsius',
+          at: Date.now(),
+          weather: {
+            temperature: 7,
+            code: 2,
+            day: true,
+            days: [
+              { date: '2026-12-23', code: 45, high: 8, low: 0 },
+              { date: '2026-12-24', code: 61, high: 10, low: 2 },
+              { date: '2026-12-25', code: 0, high: 12, low: 3 },
+              { date: '2026-12-26', code: 73, high: 4, low: -2 },
+            ],
+          },
+        },
+      },
+    }),
+  );
   await page.getByRole('button', { name: 'Settings', exact: true }).click();
   await page.getByRole('tab', { name: 'Plugins', exact: true }).click();
-  for (const name of ['Clock', 'Calendar', 'Focus']) {
+  for (const name of ['Clock', 'Calendar', 'Focus', 'Tasks', 'Quick Notes', 'Weather']) {
     await page.getByRole('button', { name: `Add ${name}`, exact: true }).click();
     await page.getByRole('button', { name: 'Add plugin', exact: true }).click();
     await page.getByRole('switch', { name: `Turn on ${name}` }).waitFor();
   }
   await page.keyboard.press('Escape');
   await page.locator('dialog.panel').waitFor({ state: 'detached' });
-  for (const id of ['clock', 'calendar', 'focus-timer']) {
+  for (const id of ['clock', 'calendar', 'focus-timer', 'tasks', 'quick-notes', 'weather']) {
     await page.locator(`.widget.is-visible[data-widget=${id}]`).waitFor();
   }
 });
@@ -141,3 +168,52 @@ test('focus timer shrinks to a single compact bar when toggled', async () => {
     'focus timer shrinks in compact mode',
   );
 });
+
+for (const [name, id] of [
+  ['Tasks', 'tasks'],
+  ['Quick Notes', 'quick-notes'],
+  ['Weather', 'weather'],
+] as const) {
+  test(`${name} gets shorter in its compact view, and back`, async () => {
+    await page.keyboard.press('Escape');
+    if (id === 'weather') {
+      // A long city name is cut short with an ellipsis in the full view too, not wrapped.
+      const heading = page.frameLocator('iframe[data-plugin=weather]').locator('h2');
+      assert.deepEqual(
+        await heading.evaluate((h) => [
+          getComputedStyle(h).whiteSpace,
+          getComputedStyle(h).textOverflow,
+        ]),
+        ['nowrap', 'ellipsis'],
+      );
+    }
+    const fullHeight = await frameHeight(id);
+    await page.getByRole('button', { name: `Manage ${name}`, exact: true }).click();
+    await page.getByRole('button', { name: 'Compact', exact: true }).click();
+    await waitFor(
+      () => compactAttr(id),
+      (v) => v === 'true',
+      `${name} becomes compact`,
+    );
+    await waitFor(
+      () => frameHeight(id),
+      (h) => h > 0 && h < fullHeight,
+      `${name} is shorter than ${fullHeight}px when compact`,
+    );
+    if (id === 'weather') {
+      // The data's licence asks for the credit.
+      const credit = page.frameLocator('iframe[data-plugin=weather]').getByRole('button', {
+        name: 'Weather data by Open-Meteo.com',
+      });
+      assert.equal(await credit.isVisible(), true, 'the credit stays in the compact view');
+    }
+    await page.keyboard.press('Escape');
+    await page.getByRole('button', { name: `Manage ${name}`, exact: true }).click();
+    await page.getByRole('button', { name: 'Expand', exact: true }).click();
+    await waitFor(
+      () => frameHeight(id),
+      (h) => h === fullHeight,
+      `${name} is back to full height`,
+    );
+  });
+}

@@ -51,7 +51,7 @@ const STYLE = `
   .summary { margin: 6px 14px 2px; color: var(--atria-ink-soft); font-size: 13px; }
   :root[data-compact='true'] ul,
   :root[data-compact='true'] .clear { display: none; }
-  :root[data-compact='false'] .summary { display: none; }
+  :root:not([data-compact='true']) .summary { display: none; }
 `;
 
 const GRIP =

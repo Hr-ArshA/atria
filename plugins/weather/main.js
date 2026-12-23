@@ -18,14 +18,16 @@ const DAYS = 4;
 const STYLE = `
   #root { padding: 14px 16px 10px; border-radius: var(--atria-radius); background: var(--atria-surface); }
   [hidden] { display: none !important; }
-  .summary h2 { margin: 0; font-size: 15px; font-weight: 500; }
+  .summary h2 { margin: 0; overflow: hidden; font-size: 15px; font-weight: 500; text-overflow: ellipsis; white-space: nowrap; }
   .now { display: flex; align-items: center; gap: 12px; margin-top: 6px; }
   .now svg { flex: none; width: 40px; height: 40px; }
   .temperature { font-size: 40px; font-weight: 300; line-height: 1; font-variant-numeric: tabular-nums; }
   .condition { color: var(--atria-ink-soft); }
   :root[data-compact='true'] #root:has(.weather:not([hidden])) { padding: 10px 14px; }
   :root[data-compact='true'] .summary { display: flex; align-items: center; gap: 8px; }
-  :root[data-compact='true'] .summary h2 { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  :root[data-compact='true'] .summary h2 { flex: 1; min-width: 0; }
+  /* The data's licence asks for the credit, so it stays in the compact view too. */
+  :root[data-compact='true'] .credit { margin-top: 4px; }
   :root[data-compact='true'] .now { flex: none; gap: 6px; margin-top: 0; }
   :root[data-compact='true'] .now svg { width: 18px; height: 18px; }
   :root[data-compact='true'] .temperature { font-size: 16px; font-weight: 500; }
@@ -410,7 +412,6 @@ export default {
       now.hidden = !current;
       $('ol').hidden = !current || compact || !atria.settings.get().forecast;
       $('.meta').hidden = compact && !!current;
-      $('.credit').hidden = compact;
       if (!current) {
         status.textContent = failed ? text.failed : text.loading;
         return;
