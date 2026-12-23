@@ -107,8 +107,8 @@ follows each change, and the plugin keeps running.
 `atria.widget.compact` is `true` when the user turned on the widget's compact view (for widgets that
 declare `"compact": true` in `widget`). Atria also sets `data-compact="true"` or `"false"` on the
 frame's `:root` element and sends a `compact` event on every toggle, without restarting the plugin.
-Older versions of Atria may not have these properties, so read them with `atria.widget?.size` and
-`atria.widget?.compact`.
+Atria before 0.4 does not have `size`, and before 0.5 does not have `compact` or `data-compact`, so
+read them as `atria.widget?.size` and `atria.widget?.compact === true`.
 
 ### `atria.settings.get()`
 
